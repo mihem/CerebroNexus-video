@@ -99,3 +99,68 @@ def band(im, s, t, n):
     c = c if isinstance(c, str) else next((q for a, b_, q in c if a <= t < b_), "")
     d.text((W - 60, y), c, font=font(21, "Regular"), fill=MUTED, anchor="rs")
     return im
+
+
+# --- recorded app
+def file_img():
+    """the file that is dragged into NexusBuilder"""
+    k = 3
+    im = Image.new("RGBA", (330 * k, 120 * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle(
+        [4 * k, 4 * k, 324 * k, 82 * k], 14 * k, fill=(255, 255, 255, 245), outline=ORG, width=3 * k
+    )
+    d.polygon(
+        [(22 * k, 20 * k), (44 * k, 20 * k), (56 * k, 32 * k), (56 * k, 66 * k), (22 * k, 66 * k)], fill=ORG
+    )
+    d.polygon([(44 * k, 20 * k), (56 * k, 32 * k), (44 * k, 32 * k)], fill=(255, 205, 160))
+    d.text(
+        (68 * k, 43 * k),
+        "mouse_brain_visium.rds",
+        font=font(20 * k, "SemiBold"),
+        fill=(30, 30, 30),
+        anchor="lm",
+    )
+    return im.resize((330, 120), Image.LANCZOS)
+
+
+FILE = None
+
+
+def app(s, i):
+    """recorded app page with camera, mouse pointer, and click ring"""
+    global FILE
+    t = i / FPS
+    VH = s.get("vh", 810)
+    row = s["rows"][min(i, len(s["rows"]) - 1)]
+    src = Image.open(f"{FOOT}/{s['name']}/{int(row[0]):05d}.jpg")
+    K = src.width / 1440
+    cx, cy, w = cam(s["cam"], t)
+    h = w / ASP
+    x0 = min(max(cx - w / 2, 0), 1440 - w)
+    y0 = min(max(cy - h / 2, 0), VH - h)
+    view = src.resize((W, AH), Image.LANCZOS, box=(x0 * K, y0 * K, (x0 + w) * K, (y0 + h) * K)).convert("RGB")
+    im = Image.new("RGB", (W, H), NAVY)
+    im.paste(view, (0, 0))
+    z = W / w
+    px, py = (row[1] - x0) * z, (row[2] - y0) * z
+    if s.get("file") and s["file"][0] <= t < s["file"][1]:
+        FILE = FILE or file_img()
+        im.paste(FILE, (int(px) + 18, int(py) + 22), FILE)
+    # click / drag ring
+    if row[3]:
+        o = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
+        ImageDraw.Draw(o).ellipse(
+            [24, 24, 96, 96], fill=(240, 122, 30, 70), outline=(240, 122, 30, 230), width=5
+        )
+        im.paste(o, (int(px) - 60, int(py) - 60), o)
+    if py < AH - 4:
+        im.paste(CUR, (int(px) - 3, int(py) - 3), CUR)
+    d = ImageDraw.Draw(im)
+    for a, b in s.get("fast", []):
+        if a <= t < b:
+            d.rounded_rectangle([W - 210, 26, W - 30, 74], 24, fill=NAVY)
+            d.polygon([(W - 188, 39), (W - 172, 50), (W - 188, 61)], fill=ORG)
+            d.polygon([(W - 172, 39), (W - 156, 50), (W - 172, 61)], fill=ORG)
+            d.text((W - 146, 50), "sped up", font=font(24, "Medium"), fill=INK, anchor="lm")
+    return band(im, s, t, s["n"])
