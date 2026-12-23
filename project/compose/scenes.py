@@ -164,3 +164,71 @@ def app(s, i):
             d.polygon([(W - 172, 39), (W - 156, 50), (W - 172, 61)], fill=ORG)
             d.text((W - 146, 50), "sped up", font=font(24, "Medium"), fill=INK, anchor="lm")
     return band(im, s, t, s["n"])
+
+
+_speed = None
+
+
+def speed_log():
+    """pictures and events of the real-time recording; a new plot counts from the moment the page itself reported it"""
+    global _speed
+    if _speed is None:
+        _speed = json.load(open(f"{FOOT}/speed/log.json"))
+        F = _speed["frames"]
+        im0 = lambda n: np.asarray(
+            Image.open(f"{FOOT}/speed/{n:05d}.jpg").convert("RGB").resize((360, 202)).crop((0, 60, 330, 202)),
+            float,
+        )
+        IM = [im0(r[0]) for r in F]
+        for r in F:
+            r.append(r[2])
+        for e in _speed["events"]:  # show the recolored plot at the moment the page itself reported it
+            tt = e["t"] + e["ch"][-1]
+            b0 = max(k for k, r in enumerate(F) if r[2] <= e["t"] + 60)
+            k = next(k for k in range(b0 + 1, len(F)) if np.abs(IM[k] - IM[b0]).mean() > 1.5)
+            F[k][3] = tt
+            for q in range(b0 + 1, k):
+                F[q][3] = min(F[q][3], tt - 1)
+    return _speed
+
+
+def speed(s, i):
+    """gene after gene in real time, with a stopwatch"""
+    log = speed_log()
+    t = i / FPS
+    ms = t * 1000 + s["t0"]
+    f = [r for r in log["frames"] if r[3] <= ms] or log["frames"][:1]
+    src = Image.open(f"{FOOT}/speed/{f[-1][0]:05d}.jpg")
+    K = src.width / 1440
+    cx, cy, w = cam(s["cam"], t)
+    h = w / ASP
+    x0 = min(max(cx - w / 2, 0), 1440 - w)
+    y0 = min(max(cy - h / 2, 0), 810 - h)
+    im = Image.new("RGB", (W, H), NAVY)
+    im.paste(
+        src.resize((W, AH), Image.LANCZOS, box=(x0 * K, y0 * K, (x0 + w) * K, (y0 + h) * K)).convert("RGB"),
+        (0, 0),
+    )
+    band(im, s, t, s["n"])
+    d = ImageDraw.Draw(im)
+    ev = [e for e in log["events"] if e["t"] <= ms]
+    X, Y = W - 560, AH - 250
+    d.rounded_rectangle([X, Y, X + 500, Y + 200], 26, fill=NAVY)
+    d.ellipse([X + 34, Y + 30, X + 50, Y + 46], fill=(230, 60, 50))
+    d.text((X + 62, Y + 38), "real time", font=font(26, "Medium"), fill=SOFT, anchor="lm")
+    if ev:
+        e = ev[-1]
+        T = e["ch"][-1]
+        q = min(ms - e["t"], T)
+        done = ms - e["t"] >= T
+        d.text((X + 34, Y + 128), e["g"], font=font(54, "SemiBold"), fill=INK, anchor="lm")
+        d.text(
+            (X + 466, Y + 128),
+            f"{q/1000:.1f} s" if not done else f"{math.ceil(T/100)/10:.1f} s",
+            font=font(70, "Bold"),
+            fill=ORG if done else INK,
+            anchor="rm",
+        )
+    else:
+        d.text((X + 34, Y + 128), "Choose a gene", font=font(44, "SemiBold"), fill=INK, anchor="lm")
+    return im
