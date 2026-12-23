@@ -292,3 +292,217 @@ def logo(t, im, tg):
             )
     line(im, 190, [("Link", WHITE, 0), ("it", WHITE, Q), ("all.", YEL, 2 * Q)], 168, t)
     return im
+
+
+_fl = None
+
+
+def flight(t):
+    """the 2,888 selected cells fly from the UMAP to their real place in the tissue"""
+    global _fl
+    if _fl is None:
+        c, col, sel = C.cells()
+        U = C.fit2(c[:, :2], (24, 120, 470, 560))
+        S_ = C.fit(c[:, 2:], (500, 90, 1000, 600))
+        g = np.zeros((WH, WW, 3)) + np.array([14, 22, 33])
+        C.splat(g, U[~sel], (84, 106, 134), 0.8, 0.8)
+        C.splat(g, S_[~sel], (84, 106, 134), 0.8, 0.8)
+        k = np.flatnonzero(sel)
+        r = np.random.default_rng(2)
+        o = np.argsort(U[k, 0])
+        d = np.empty(len(k))
+        d[o] = np.linspace(0, 0.42, len(k))
+        _fl = g, U[k], S_[k], d + r.uniform(0, 0.12, len(k)), r.normal(0, 1, (len(k), 2))
+    g, U, S_, d, j = _fl
+    f = g.copy()
+    P = np.array((226, 140, 255))
+    C.splat(f, U, P * 0.75, 1.6)
+    v = np.clip((t - 0.02 - d) / 0.72, 0, 1)
+    e = v * v * (3 - 2 * v)
+    m = v > 0
+    M = (U + S_) / 2 + np.c_[j[:, 0] * 34, -250 + j[:, 1] * 44]
+    X = (1 - e)[:, None] ** 2 * U + 2 * ((1 - e) * e)[:, None] * M + (e**2)[:, None] * S_
+    if m.any():
+        w = np.zeros((WH // 4, WW // 4, 3))
+        C.splat(w, X[m] / 4, P, 1.2, 0.5)
+        w = np.asarray(
+            Image.fromarray(w.clip(0, 255).astype("uint8"))
+            .filter(ImageFilter.GaussianBlur(4))
+            .resize((WW, WH), Image.BILINEAR),
+            float,
+        )
+        f = f + w * (0.55 + 0.6 * max(0, math.sin(math.pi * min(1, max(0, (t - 1.2) / 0.45)))))
+        C.splat(f, X[m], P, 2.1)
+    im = Image.fromarray(f.clip(0, 255).astype("uint8"))
+    dr = ImageDraw.Draw(im)
+    dr.text((40, 62), "UMAP", font=font(38, "Bold"), fill=WHITE, anchor="ls")
+    dr.text((560, 62), "Tissue", font=font(38, "Bold"), fill=WHITE, anchor="ls")
+    return im
+
+
+def lerp(a, b, u):
+    u = ez(u)
+    return tuple(p + (q - p) * u for p, q in zip(a, b))
+
+
+def cells(t, im, tg, b):
+    m = C.load("linked")[1]
+    h = T(1)
+    line(im, 132, [("Select", WHITE, 0), ("cells.", YEL, 0.08)], 118, t)
+    line(im, 258, [("See", WHITE, h), ("the", WHITE, h + 0.06), ("tissue.", YEL, h + 0.12)], 118, t)
+    if t < h:
+        v = shot(
+            "linked",
+            rows("linked", m["lasso"] - 6, m["selected"] + 5, t / (h - 0.12)),
+            lerp((372, 540, 720), (410, 550, 650), t / h),
+        )
+        window(im, v, t + 0.1, b)
+    else:
+        window(im, flight(t - h), 9, b)
+    pill(im, 322, "2,888 cells, linked", t - h - 0.45)
+    credit(im, "Xenium Prime 5K mouse brain, " + X10)
+    return im
+
+
+def tcells(t, im, tg, b):
+    m = C.load("ren")[1]
+    n = len(C.load("ren")[0])
+    h = T(1)
+    line(im, 132, [("Select", WHITE, 0), ("T", YEL, 0.08), ("cells.", YEL, 0.08)], 118, t)
+    line(im, 258, [("See", WHITE, h), ("their", WHITE, h + 0.06), ("clones.", YEL, h + 0.12)], 118, t)
+    v = shot(
+        "ren",
+        (
+            rows("ren", m["lasso"] - 8, m["selected"] - 1, t / (h - 0.06))
+            if t < h
+            else rows("ren", m["selected"], n - 32, (t - h) / 0.9)
+        ),
+        (
+            lerp((420, 500, 800), (470, 500, 700), t / h)
+            if t < h
+            else (
+                lerp((470, 500, 700), (780, 620, 1080), (t - h) / 0.35)
+                if t < h + 0.75
+                else lerp((780, 620, 1080), (850, 590, 980), (t - h - 0.75) / 1.1)
+            )
+        ),
+        cur=t < h + 0.1,
+    )
+    window(im, v, t + 0.1, b)
+    pill(im, 322, "Clonal expansion, linked", t - h - 0.45)
+    credit(im, "1.46 million cells, COVID-19 atlas, Ren et al. 2021")
+    return im
+
+
+def sections(t, im, tg, b):
+    n = len(C.load("allen")[0])
+    m = C.load("allenz")[1]
+    h = T(0.75)
+    line(im, 132, [("59", YEL, 0), ("brain", WHITE, 0.06), ("sections.", WHITE, 0.12)], 118, t)
+    line(im, 258, [("1", YEL, 2 * Q), ("view.", WHITE, 2 * Q + 0.06)], 118, t)
+    if t < h:
+        v = shot("allen", rows("allen", 36, n - 26, t / h), (720, 430, 1230), cur=False)
+    else:
+        u = (t - h) / (T(1.5) - h)
+        v = shot(
+            "allenz",
+            rows("allenz", m["zoom"] - 2, m["pan"] + 34, u * 1.05),
+            lerp((840, 560, 1120), (840, 560, 980), u),
+            vh=960,
+        )
+    window(im, v, t + 0.1, b)
+    pill(im, 322, "3.9 million cells", t - 2 * Q - 0.3)
+    credit(im, "MERFISH, Allen Brain Cell Atlas, Yao et al. 2023, CC BY-NC 4.0")
+    return im
+
+
+def speed(t, im, tg, b):
+    log = C.speed_log()
+    line(im, 132, [("1.46", YEL, 0), ("million", WHITE, 0.06), ("cells.", WHITE, 0.12)], 118, t)
+    line(
+        im, 258, [("About", WHITE, 2 * Q), ("1", YEL, 2 * Q + 0.06), ("second.", WHITE, 2 * Q + 0.12)], 118, t
+    )
+    ms = t * 1000 + 600
+    F = log["frames"]
+    f = ([r for r in F if r[3] <= ms] or F[:1])[-1]
+    v = shot("speed", (f[0], 0, 0, 0), (700, 560, 1090), cur=False)
+    d = ImageDraw.Draw(v)
+    ev = [e for e in log["events"] if e["t"] <= ms]
+    X, Y = WW - 524, WH - 172
+    d.rounded_rectangle([X, Y, X + 500, Y + 148], 30, fill=NAVY)
+    if ev:
+        e = ev[-1]
+        L = e["ch"][-1]
+        done = ms - e["t"] >= L
+        d.text((X + 34, Y + 76), e["g"], font=font(48, "Bold"), fill=WHITE, anchor="lm")
+        d.text(
+            (X + 470, Y + 76),
+            f"{math.ceil(L/100)/10:.1f} s" if done else f"{(ms-e['t'])/1000:.1f} s",
+            font=font(88, "Black"),
+            fill=YEL if done else WHITE,
+            anchor="rm",
+        )
+    window(im, v, t + 0.1, b)
+    pill(im, 322, "Recorded in real time", t - 2 * Q - 0.3)
+    credit(im, "COVID-19 atlas, Ren et al. 2021. Desktop PC, Intel Core i7-7700")
+    return im
+
+
+_sh = None
+
+
+def code(t, im, tg, b):
+    global _sh
+    m = C.load("builder2")[1]
+    h = T(1)
+    line(im, 132, [("0", YEL, 0), ("lines", WHITE, 0.06), ("of", WHITE, 0.1), ("code.", WHITE, 0.14)], 118, t)
+    line(im, 258, [("1", YEL, h), ("link.", WHITE, h + 0.06)], 118, t)
+    pill(im, 322, "Seurat, SingleCellExperiment, AnnData, MuData, SpatialData", t - 0.35, size=29)
+    if t < h:
+        window(
+            im,
+            shot(
+                "builder2",
+                rows("builder2", m["image"] + 4, m["aligned"] + 4, t / (h - 0.1)),
+                lerp((830, 520, 1130), (800, 560, 1040), t / h),
+                vh=1000,
+            ),
+            t + 0.1,
+            b,
+        )
+        credit(im, "Visium mouse brain, " + X10)
+    else:
+        if _sh is None:
+            L, Bs, P = C.share_assets()
+            z = 0.78
+            f = lambda q, z: q.resize((int(q.width * z), int(q.height * z)), Image.LANCZOS)
+            _sh = f(L, z), f(Bs, z), f(P, z * 1.12)
+        L, Bs, P = _sh
+        u = t - h
+        p = pop(u, 8, 8)
+        lx = 60
+        ly = int(1000 - L.height + (1 - min(p, 1.05)) * 500)
+        o = im.copy()
+        o.paste(L, (lx, ly), L)
+        o.paste(Bs, (lx - 78, ly + L.height - 4), Bs)
+        p2 = pop(u - 2 * Q + 0.1, 8, 8)
+        px = N - P.width - 36
+        py = int(1022 - P.height + (1 - min(p2, 1.05)) * 700)
+        if p2 > 0:
+            o.paste(P, (px, py), P)
+        im = o
+        credit(im, "Xenium Prime 5K mouse brain, " + X10)
+    return im
+
+
+def end(t, im, tg, b):
+    h = 520 * (0.7 + 0.3 * min(1.06, pop(t + 0.08))) * (1 + 0.012 * b)
+    l = C.LOGO.resize((int(h * C.LOGO.width / C.LOGO.height), int(h)), Image.LANCZOS)
+    im.paste(l, (int(540 - l.width / 2), int(318 - l.height / 2)), l)
+    line(im, 715, [("Build.", WHITE, 0), ("Explore.", WHITE, Q), ("Publish.", YEL, 2 * Q)], 112, t)
+    pill(im, 800, "Free and open source", t - 2 * Q - 0.25, fg=NAVY, bg=YEL, size=36)
+    a = ez((t - 2 * Q - 0.4) / 0.3)
+    if a > 0:
+        C.blend_text(im, (540, 920), "mheming.com/CerebroNexus", font(56, "Bold"), WHITE, a, "ms")
+        C.blend_text(im, (540, 985), "github.com/mihem/CerebroNexus", font(34, "Medium"), C.SOFT, a, "ms")
+    return im
