@@ -878,6 +878,37 @@ def fly(s, i):
     return band(im, s, t, s["n"])
 
 
+def end(s, i):
+    """end card"""
+    im = Image.new("RGB", (W, H), NAVY)
+    t = i / FPS
+    logo_at(im, 520, 490, 560, ez((t + 0.2) / 0.45))
+    a = lambda d: ez((t - d) / 0.4)
+    for k, (w, d_) in enumerate((("Build.", 0), ("Explore.", 1), ("Publish.", 2))):
+        blend_text(
+            im,
+            (900 + [0, 212, 494][k], 282),
+            w,
+            font(66, "SemiBold"),
+            INK,
+            a(CUES[-3 + k]["t"] - scenes[-1]["start"] / FPS - 0.1),
+        )
+    blend_text(im, (902, 336), "Free and open source", font(34, "Regular"), SOFT, a(0.5))
+    for k, (h_, l) in enumerate(
+        (
+            ("Website and documentation", "mheming.com/CerebroNexus"),
+            ("Code", "github.com/mihem/CerebroNexus"),
+            ("Preprint", "[ link follows ]"),
+        )
+    ):
+        blend_text(im, (902, 446 + k * 126), h_, font(26, "Medium"), ORG, a(0.7 + 0.2 * k))
+        blend_text(im, (902, 490 + k * 126), l, font(38, "Medium"), INK if k < 2 else SOFT, a(0.7 + 0.2 * k))
+    blend_text(im, (W / 2, 952), "Developed by", font(26, "Medium"), ORG, a(1.6), "ms")
+    blend_text(im, (W / 2, 1000), "Xuesong Wang  ·  Michael Heming", font(38, "SemiBold"), INK, a(1.6), "ms")
+    blend_text(im, (W - 40, 1054), "AI-generated voice", font(20, "Regular"), MUTED, a(1.6), "rs")
+    return im
+
+
 # --- the whole website in a browser window
 _st = None
 
@@ -916,3 +947,16 @@ def site(s, i):
         im.paste(o, (px - 60, py - 60), o)
     im.paste(CUR, (px - 3, py - 3), CUR)
     return band(im, s, t, s["n"])
+
+
+def title(s, i):
+    """logo card at the start"""
+    im = Image.new("RGB", (W, H), NAVY)
+    t = i / FPS
+    logo_at(im, 540, 540, 600 * (0.95 + 0.05 * ez(t / 0.9)), ez((t + 0.25) / 0.45))
+    for k, l in enumerate(["Explore and share", "single-cell, spatial, and", "immune repertoire data"]):
+        blend_text(im, (930, 476 + k * 84), l, font(66, "SemiBold"), INK, ez((t - 0.15 - 0.1 * k) / 0.4))
+    blend_text(
+        im, (932, 738), "in your browser, without coding", font(40, "Regular"), ORG, ez((t - 0.55) / 0.4)
+    )
+    return im
