@@ -1,0 +1,133 @@
+"""Records the scenes with the real app -> footage_new/<scene>/. Usage: scenes.py <scene ...>
+
+tour linked allen allenz ren genes speed    port 7461, make.sh serve viewer
+builder2                                    port 7462, make.sh serve builder
+built                                       port 7463, make.sh serve built
+bench                                       measures the time from choosing a gene to the new plot, 30 genes
+
+Good to know:
+- "speed" is recorded in real time with time stamps; all other scenes picture by picture.
+- The mouse pointer is only logged and drawn later (compose/scenes.py).
+- The mouse wheel does not zoom in the app; the scenes use the zoom buttons and the pan tool.
+- The sidebar has to be opened before a page can be chosen.
+- builder2 (1440 x 1000) and allenz (1440 x 960) need a higher window; vh in compose/timeline.py says so.
+- A newly built app shows only part of the cells by default; "built" sets it to 100 %."""
+
+import sys, os
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+
+V = "http://127.0.0.1:7461/"
+DSF = 2.6667
+
+
+def sm(t):
+    return t * t * t * (t * (6 * t - 15) + 10)
+
+
+async def fresh(url, h=810, scale=DSF):
+    x = await attach(1440, h, scale)
+    await x.pg.goto(url, timeout=120000)
+    await x.pg.wait_for_timeout(6000)
+    return x
+
+
+async def center(pg, loc):
+    b = await loc.bounding_box()
+    return (b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+
+
+async def rect(pg, js):
+    return await pg.evaluate(
+        "()=>{const r=("
+        + js
+        + ").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,r.width,r.height]}"
+    )
+
+
+async def notips(pg):
+    await pg.evaluate("()=>$('#hover_info_in_projections_checkbox').prop('checked',false).trigger('change')")
+    await pg.wait_for_timeout(1200)
+
+
+async def linked():
+    x = await fresh(V)
+    pg = x.pg
+    await dataset(pg, "Mouse brain (Xenium Prime 5K)")
+    await pg.evaluate("()=>$('#hover_info_in_projections_checkbox').prop('checked',false).trigger('change')")
+    await pg.wait_for_timeout(1500)
+    await nav(pg, "Linked views", 10)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(3000)
+    r = Rec(x, "linked")
+    r.cur = (420, 700)
+    await pg.mouse.move(*r.cur)
+    await pg.wait_for_timeout(600)
+    await r.frame(40)
+    P = [
+        (566, 574),
+        (600, 572),
+        (640, 566),
+        (690, 560),
+        (700, 580),
+        (694, 612),
+        (655, 630),
+        (614, 642),
+        (604, 626),
+        (590, 606),
+        (566, 592),
+        (566, 574),
+    ]
+    await r.move(*P[0], 24)
+    r.mark("lasso")
+    await r.press()
+    await r.path(P, 48)
+    await r.release()
+    await r.frame(2)
+    await pg.wait_for_timeout(1500)
+    r.mark("selected")
+    await r.frame(6)
+    await r.move(1000, 600, 34)
+    await r.frame(80)
+    r.mark("gene")
+    clr = [e for e in await pg.get_by_role("button", name="Clear").all() if await e.is_visible()][0]
+    await clr.click()
+    await pg.wait_for_timeout(800)
+    r.cur = (480, 107)
+    await pg.mouse.move(*r.cur)
+    await sel(pg, "cv-pick-color", "__gene__", 3)
+    await r.frame(14)
+    await pg.evaluate("()=>document.getElementById('coordviews_gene').selectize.$control_input[0].focus()")
+    await pg.wait_for_timeout(500)
+    await r.frame(4)
+    for ch in "Rgs9":
+        await pg.keyboard.type(ch)
+        await pg.wait_for_timeout(500)
+        await r.frame(6)
+    await pg.wait_for_timeout(1200)
+    await r.frame(12)
+    await pg.keyboard.press("Enter")
+    await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>document.getElementById('coordviews_gene').selectize.blur()")
+    await pg.wait_for_timeout(4500)
+    r.mark("expr")
+    await r.frame(8)
+    await r.move(760, 790, 24)
+    await r.frame(100)
+    r.save()
+    await shot(x, "expr")
+
+
+async def main():
+    for n in sys.argv[1:]:
+        t = time.time()
+        try:
+            await globals()[n]()
+            print(n, "ok", round(time.time() - t), "s", flush=True)
+        except Exception as e:
+            print(n, "FAIL", repr(e)[:600], flush=True)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
