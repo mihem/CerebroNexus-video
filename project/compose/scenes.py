@@ -547,3 +547,82 @@ def paper(s, i):
     if py < AH - 4:
         im.paste(CUR, (int(px) - 3, int(py) - 3), CUR)
     return band(im, s, t, s["n"])
+
+
+# --- the logo in gray, whose parts get their color one after another
+# Places in the logo in units of a 480 x 552 picture, whatever the real size of assets/logo.png: x0, y0, x1, y1.
+# Adapt them here if the logo changes and check with ./make.sh still long 17.9 18.6 19.2 19.8
+LG_SYM = ((36, 240, 204, 314), (308, 239, 454, 311), (174, 398, 304, 482))
+LG_LINE = (
+    ((60, 143, 151, 240),),
+    ((325, 143, 415, 239),),
+    ((222, 240, 254, 262), (204, 262, 262, 424), (196, 320, 262, 400)),
+)  # symbols and their lines: gene expression, tissue, immune receptors
+LG_NODE = ((138, 156), (337, 156), (238, 254))
+LG_BRAIN = (238, 158, 100, 106)  # where the lines reach the brain; center and radii of the brain
+_lg = None
+LGW, LGH = 480, 552
+
+
+def logo_parts():
+    global _lg
+    if _lg is None:
+        z = 2
+        l = LOGO.resize((LGW * z, LGH * z), Image.LANCZOS)
+        a = np.asarray(l, dtype=np.float32)
+        c = a[..., :3]
+        mx, mn = c.max(2), c.min(2)
+        sat = (mx - mn) / np.maximum(mx, 1)
+        hh, ww = mx.shape
+        Y, X = np.mgrid[0:hh, 0:ww] / z
+        lum = 0.55 * (c @ np.array([0.30, 0.59, 0.11], np.float32)) + 0.45 * mx
+        g = (lum * (1 - 0.25 * np.clip(sat * 1.6 - 0.5, 0, 1)))[..., None] * np.array(
+            [0.93, 1.0, 1.08], np.float32
+        )
+        bgm = np.clip((60 - np.abs(c - np.array(NAVY)).sum(2)) / 30, 0, 1)[..., None]
+        wh = np.clip((sat - 0.05) / 0.12, 0, 1)[..., None]
+        g = g * wh + c * (1 - wh)
+        g = g * (1 - bgm) + c * bgm  # the dark ground stays as it is
+        who = np.zeros((hh, ww), int)
+        pr = np.zeros((hh, ww), np.float32)
+        box = lambda b: (X >= b[0]) & (X < b[2]) & (Y >= b[1]) & (Y < b[3])
+        m = ((X - LG_BRAIN[0]) / LG_BRAIN[2]) ** 2 + ((Y - LG_BRAIN[1]) / LG_BRAIN[3]) ** 2 < 1
+        who[m] = 4
+        dd = np.min([np.hypot(X - x, Y - y) for x, y in LG_NODE], 0)
+        pr[m] = dd[m] / dd[m].max()
+        for k in range(3):
+            m = box(LG_SYM[k])
+            who[m] = k + 1
+            pr[m] = 0
+            y0 = min(b[1] for b in LG_LINE[k])
+            y1 = max(b[3] for b in LG_LINE[k])
+            for b in LG_LINE[k]:
+                m = box(b) & (
+                    (who == 0) | (who == 4) | ((who == 3) & (np.hypot(X - 235, Y - 407) < 16))
+                    if k == 2
+                    else (who == 0) | (who == 4)
+                )
+                who[m] = k + 1
+                pr[m] = 0.2 + 0.8 * (y1 - Y[m]) / (y1 - y0)  # the color runs along the line up to the brain
+        gl = []
+        for k in range(1, 5):
+            v = (
+                (c * (who == k)[..., None] * np.clip(sat * 2 - 0.3, 0, 1)[..., None] * (1 - bgm))
+                .clip(0, 255)
+                .astype("uint8")
+            )
+            gl.append(np.asarray(Image.fromarray(v).filter(ImageFilter.GaussianBlur(17)), dtype=np.float32))
+        _lg = c, g, a[..., 3], who, pr, gl
+    return _lg
+
+
+def logo_lit(w, glow):
+    """w, glow: four numbers 0 to 1 for gene expression, tissue, immune receptors, brain"""
+    c, g, al, who, pr, gl = logo_parts()
+    q = np.array([0.0, *w])[who]
+    k = np.where(who == 0, 1, np.clip((q * 1.25 - pr) / 0.25, 0, 1))[..., None].astype(np.float32)
+    o = g + (c - g) * k
+    for v, l in zip(glow, gl):
+        if v > 0.01:
+            o = o + l * float(v)
+    return Image.fromarray(np.dstack([o.clip(0, 255), al]).astype("uint8"), "RGBA")
