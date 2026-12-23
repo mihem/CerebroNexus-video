@@ -432,6 +432,85 @@ async def allenz():
     await shot(x, "allenz_end")
 
 
+async def speed():
+    """Real time: frames are grabbed as fast as possible and shown at the moment they were taken."""
+    x = await fresh(V, 810, 1.3334)
+    pg = x.pg
+    await dataset(pg, "Ren et al. COVID-19 atlas (1.46M + TCR/BCR)", 12)
+    await notips(pg)
+    await nav(pg, "Gene expression", 16)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(5000)
+    await pg.evaluate(
+        """()=>{window.__q=[];window.__go=(g)=>{const s=document.getElementById('expression_genes_input').selectize;const cs=[...document.querySelectorAll('canvas')].filter(c=>c.offsetParent&&c.width>300);
+      const t=document.createElement('canvas');t.width=64;t.height=36;const c2=t.getContext('2d',{willReadFrequently:true});
+      const h=()=>cs.map(c=>{c2.clearRect(0,0,64,36);c2.drawImage(c,0,0,64,36);const d=c2.getImageData(0,0,64,36).data;let a=0;for(let i=0;i<d.length;i++)a=(a*31+d[i])|0;return a}).join();
+      const e={g,t0:Date.now(),ch:[]};window.__q.push(e);let last=h();s.addOption({value:g,label:g,text:g});s.setValue([g]);
+      const f=()=>{const n=Date.now()-e.t0,k=h();if(k!==last){e.ch.push(n);last=k} if(n<1500)requestAnimationFrame(f)};requestAnimationFrame(f)}}"""
+    )
+    d = f"{NEW}/speed"
+    os.makedirs(d, exist_ok=True)
+    [os.remove(f"{d}/{f}") for f in os.listdir(d)]
+    G = ["CD3D", "MS4A1", "LYZ", "NKG7"]
+    T0 = time.time() * 1000
+    at = [600 + 1650 * i for i in range(len(G))]
+    n = 0
+    fr = []
+    k = 0
+    while time.time() * 1000 - T0 < 600 + 1650 * len(G) + 300:
+        if k < len(G) and time.time() * 1000 - T0 >= at[k]:
+            await pg.evaluate("(g)=>window.__go(g)", G[k])
+            k += 1
+        a = time.time() * 1000
+        rr = await x.cdp.send(
+            "Page.captureScreenshot", {"format": "jpeg", "quality": 92, "optimizeForSpeed": True}
+        )
+        b = time.time() * 1000
+        open(f"{d}/{n:05d}.jpg", "wb").write(base64.b64decode(rr["data"]))
+        fr.append([n, round(a - T0), round(b - T0)])
+        n += 1
+    Q = await pg.evaluate("()=>window.__q")
+    ev = [dict(g=e["g"], t=round(e["t0"] - T0), ch=e["ch"]) for e in Q]
+    json.dump(dict(frames=fr, events=ev), open(f"{d}/log.json", "w"))
+    print("speed frames", n, ev)
+
+
+PROBE = """()=>{window.__probe=(g)=>new Promise(res=>{const s=document.getElementById('expression_genes_input').selectize;
+      const cs=[...document.querySelectorAll('canvas')].filter(c=>c.offsetParent&&c.width>300);
+      const t=document.createElement('canvas');t.width=64;t.height=36;const x=t.getContext('2d',{willReadFrequently:true});
+      const h=()=>cs.map(c=>{x.clearRect(0,0,64,36);x.drawImage(c,0,0,64,36);const d=x.getImageData(0,0,64,36).data;let a=0;for(let i=0;i<d.length;i++)a=(a*31+d[i])|0;return a}).join();
+      const h0=h();const t0=performance.now();let last=h0,ch=[];
+      s.addOption({value:g,label:g,text:g});s.setValue([g]);
+      const f=()=>{const n=performance.now()-t0,k=h();if(k!==last){ch.push(Math.round(n));last=k} if(n<2500)requestAnimationFrame(f);else res(ch)};requestAnimationFrame(f)})}"""
+
+
+async def bench():
+    x = await fresh(V, 810, 1.3334)
+    pg = x.pg
+    await dataset(pg, "Ren et al. COVID-19 atlas (1.46M + TCR/BCR)", 12)
+    await nav(pg, "Gene expression", 16)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(5000)
+    await pg.evaluate(PROBE)
+    out = {}
+    for (
+        g
+    ) in "CD4 IL7R CCR7 GZMB PRF1 CD14 FCGR3A S100A8 S100A9 CD79A CD19 IGHG1 JCHAIN MZB1 HBB PF4 CST3 FCER1A TRDC KLRB1 FOXP3 CTLA4 PDCD1 ISG15 IFI6 MKI67 TOP2A HLA-DRA ACTB MALAT1".split():
+        out[g] = await pg.evaluate("(g)=>window.__probe(g)", g)
+    v = sorted(c[-1] for c in out.values() if c)
+    print(
+        "genes",
+        len(v),
+        "median",
+        v[len(v) // 2],
+        "max",
+        v[-1],
+        "none",
+        [g for g, c in out.items() if not c],
+        out,
+    )
+
+
 async def main():
     for n in sys.argv[1:]:
         t = time.time()
