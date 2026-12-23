@@ -1,0 +1,982 @@
+{
+ "hook": [
+  {
+   "text": "Single-cell studies now generate multimodal data,",
+   "dur": 3.067,
+   "pause": 0.279,
+   "words": [
+    [
+     "Single-cell",
+     0.03
+    ],
+    [
+     "studies",
+     0.58
+    ],
+    [
+     "now",
+     1.04
+    ],
+    [
+     "generate",
+     1.35
+    ],
+    [
+     "multimodal",
+     1.89
+    ],
+    [
+     "data",
+     2.6
+    ]
+   ]
+  },
+  {
+   "text": "including gene expression,",
+   "dur": 1.626,
+   "pause": 0.246,
+   "words": [
+    [
+     "including",
+     0
+    ],
+    [
+     "gene",
+     0.51
+    ],
+    [
+     "expression",
+     0.83
+    ]
+   ]
+  },
+  {
+   "text": "spatial location,",
+   "dur": 1.225,
+   "pause": 0.227,
+   "words": [
+    [
+     "spatial",
+     0
+    ],
+    [
+     "location",
+     0.43
+    ]
+   ]
+  },
+  {
+   "text": "and immune receptors.",
+   "dur": 1.254,
+   "pause": 0.588,
+   "words": [
+    [
+     "and",
+     0
+    ],
+    [
+     "immune",
+     0.08
+    ],
+    [
+     "receptors",
+     0.51
+    ]
+   ]
+  },
+  {
+   "text": "But in a publication,",
+   "dur": 1.161,
+   "pause": 0.264,
+   "words": [
+    [
+     "But",
+     0
+    ],
+    [
+     "in",
+     0.09
+    ],
+    [
+     "a",
+     0.18
+    ],
+    [
+     "publication",
+     0.24
+    ]
+   ]
+  },
+  {
+   "text": "all of this becomes a static figure.",
+   "dur": 1.987,
+   "pause": 0,
+   "words": [
+    [
+     "all",
+     0
+    ],
+    [
+     "of",
+     0.2
+    ],
+    [
+     "this",
+     0.29
+    ],
+    [
+     "becomes",
+     0.52
+    ],
+    [
+     "a",
+     0.97
+    ],
+    [
+     "static",
+     1.08
+    ],
+    [
+     "figure",
+     1.52
+    ]
+   ]
+  }
+ ],
+ "name": [
+  {
+   "text": "CerebroNexus is an all-in-one solution:",
+   "dur": 2.792,
+   "pause": 0.518,
+   "words": [
+    [
+     "Cerebro",
+     0.02
+    ],
+    [
+     "Nexus",
+     0.52
+    ],
+    [
+     "is",
+     1.22
+    ],
+    [
+     "an",
+     1.36
+    ],
+    [
+     "all-in-one",
+     1.52
+    ],
+    [
+     "solution",
+     2.15
+    ]
+   ]
+  },
+  {
+   "text": "it turns your multimodal analyses from R or Python into an interactive app.",
+   "dur": 5.201,
+   "pause": 0,
+   "words": [
+    [
+     "it",
+     0
+    ],
+    [
+     "turns",
+     0.09
+    ],
+    [
+     "your",
+     0.4
+    ],
+    [
+     "multimodal",
+     0.59
+    ],
+    [
+     "analyses",
+     1.32
+    ],
+    [
+     "from",
+     2.02
+    ],
+    [
+     "R",
+     2.27
+    ],
+    [
+     "or",
+     2.7
+    ],
+    [
+     "Python",
+     2.87
+    ],
+    [
+     "into",
+     3.77
+    ],
+    [
+     "an",
+     4.05
+    ],
+    [
+     "interactive",
+     4.17
+    ],
+    [
+     "app",
+     4.82
+    ]
+   ]
+  }
+ ],
+ "build": [
+  {
+   "text": "Add your data in NexusBuilder.",
+   "dur": 1.689,
+   "pause": 0.287,
+   "words": [
+    [
+     "Add",
+     0
+    ],
+    [
+     "your",
+     0.19
+    ],
+    [
+     "data",
+     0.32
+    ],
+    [
+     "in",
+     0.67
+    ],
+    [
+     "Nexus",
+     0.8
+    ],
+    [
+     "Builder",
+     1.2
+    ]
+   ]
+  },
+  {
+   "text": "Align the tissue image.",
+   "dur": 1.294,
+   "pause": 0.249,
+   "words": [
+    [
+     "Align",
+     0
+    ],
+    [
+     "the",
+     0.31
+    ],
+    [
+     "tissue",
+     0.4
+    ],
+    [
+     "image",
+     0.75
+    ]
+   ]
+  },
+  {
+   "text": "Then build your app.",
+   "dur": 0.95,
+   "pause": 0.299,
+   "words": [
+    [
+     "Then",
+     0
+    ],
+    [
+     "build",
+     0.22
+    ],
+    [
+     "your",
+     0.47
+    ],
+    [
+     "app",
+     0.58
+    ]
+   ]
+  },
+  {
+   "text": "No coding required.",
+   "dur": 1.278,
+   "pause": 0,
+   "words": [
+    [
+     "No",
+     0
+    ],
+    [
+     "coding",
+     0.22
+    ],
+    [
+     "required",
+     0.61
+    ]
+   ]
+  }
+ ],
+ "tour": [
+  {
+   "text": "Readers explore everything in one place:",
+   "dur": 2.178,
+   "pause": 0.426,
+   "words": [
+    [
+     "Readers",
+     0
+    ],
+    [
+     "explore",
+     0.4
+    ],
+    [
+     "everything",
+     0.89
+    ],
+    [
+     "in",
+     1.34
+    ],
+    [
+     "one",
+     1.43
+    ],
+    [
+     "place",
+     1.65
+    ]
+   ]
+  },
+  {
+   "text": "embeddings,",
+   "dur": 0.743,
+   "pause": 0.166,
+   "words": [
+    [
+     "embeddings",
+     0
+    ]
+   ]
+  },
+  {
+   "text": "gene expression,",
+   "dur": 1.064,
+   "pause": 0.12,
+   "words": [
+    [
+     "gene",
+     0
+    ],
+    [
+     "expression",
+     0.29
+    ]
+   ]
+  },
+  {
+   "text": "immune repertoires,",
+   "dur": 1.134,
+   "pause": 0.0,
+   "words": [
+    [
+     "immune",
+     0
+    ],
+    [
+     "repertoires",
+     0.36
+    ]
+   ]
+  },
+  {
+   "text": "and spatial data.",
+   "dur": 0.932,
+   "pause": 0,
+   "words": [
+    [
+     "and",
+     0
+    ],
+    [
+     "spatial",
+     0.1
+    ],
+    [
+     "data",
+     0.5
+    ]
+   ]
+  }
+ ],
+ "linked": [
+  {
+   "text": "All views are linked:",
+   "dur": 1.084,
+   "pause": 0.352,
+   "words": [
+    [
+     "All",
+     0
+    ],
+    [
+     "views",
+     0.21
+    ],
+    [
+     "are",
+     0.51
+    ],
+    [
+     "linked",
+     0.64
+    ]
+   ]
+  },
+  {
+   "text": "select cells in the UMAP,",
+   "dur": 1.468,
+   "pause": 0.126,
+   "words": [
+    [
+     "select",
+     0
+    ],
+    [
+     "cells",
+     0.41
+    ],
+    [
+     "in",
+     0.79
+    ],
+    [
+     "the",
+     0.86
+    ],
+    [
+     "UMAP",
+     0.95
+    ]
+   ]
+  },
+  {
+   "text": "and see where they are in the tissue.",
+   "dur": 1.525,
+   "pause": 0,
+   "words": [
+    [
+     "and",
+     0
+    ],
+    [
+     "see",
+     0.09
+    ],
+    [
+     "where",
+     0.31
+    ],
+    [
+     "they",
+     0.53
+    ],
+    [
+     "are",
+     0.72
+    ],
+    [
+     "in",
+     0.84
+    ],
+    [
+     "the",
+     0.92
+    ],
+    [
+     "tissue",
+     1.01
+    ]
+   ]
+  }
+ ],
+ "genes": [
+  {
+   "text": "Compare several genes side by side,",
+   "dur": 1.97,
+   "pause": 0.325,
+   "words": [
+    [
+     "Compare",
+     0
+    ],
+    [
+     "several",
+     0.36
+    ],
+    [
+     "genes",
+     0.75
+    ],
+    [
+     "side",
+     1.07
+    ],
+    [
+     "by",
+     1.32
+    ],
+    [
+     "side",
+     1.51
+    ]
+   ]
+  },
+  {
+   "text": "or overlay them in one view.",
+   "dur": 1.446,
+   "pause": 0,
+   "words": [
+    [
+     "or",
+     0
+    ],
+    [
+     "overlay",
+     0.1
+    ],
+    [
+     "them",
+     0.51
+    ],
+    [
+     "in",
+     0.7
+    ],
+    [
+     "one",
+     0.85
+    ],
+    [
+     "view",
+     1.08
+    ]
+   ]
+  }
+ ],
+ "tcr": [
+  {
+   "text": "Immune repertoires are linked,",
+   "dur": 1.523,
+   "pause": 0.02,
+   "words": [
+    [
+     "Immune",
+     0
+    ],
+    [
+     "repertoires",
+     0.35
+    ],
+    [
+     "are",
+     0.95
+    ],
+    [
+     "linked",
+     1.1
+    ]
+   ]
+  },
+  {
+   "text": "too:",
+   "dur": 0.391,
+   "pause": 0.421,
+   "words": [
+    [
+     "too",
+     0
+    ]
+   ]
+  },
+  {
+   "text": "select T cells,",
+   "dur": 1.172,
+   "pause": 0.002,
+   "words": [
+    [
+     "select",
+     0
+    ],
+    [
+     "T",
+     0.38
+    ],
+    [
+     "cells",
+     0.63
+    ]
+   ]
+  },
+  {
+   "text": "and see their clonal expansion.",
+   "dur": 1.541,
+   "pause": 0,
+   "words": [
+    [
+     "and",
+     0
+    ],
+    [
+     "see",
+     0.11
+    ],
+    [
+     "their",
+     0.31
+    ],
+    [
+     "clonal",
+     0.47
+    ],
+    [
+     "expansion",
+     0.82
+    ]
+   ]
+  }
+ ],
+ "allen": [
+  {
+   "text": "Browse multiple tissue sections.",
+   "dur": 1.819,
+   "pause": 0.329,
+   "words": [
+    [
+     "Browse",
+     0
+    ],
+    [
+     "multiple",
+     0.37
+    ],
+    [
+     "tissue",
+     0.85
+    ],
+    [
+     "sections",
+     1.15
+    ]
+   ]
+  },
+  {
+   "text": "Zoom into all of them at once.",
+   "dur": 1.615,
+   "pause": 0.309,
+   "words": [
+    [
+     "Zoom",
+     0
+    ],
+    [
+     "into",
+     0.32
+    ],
+    [
+     "all",
+     0.59
+    ],
+    [
+     "of",
+     0.79
+    ],
+    [
+     "them",
+     0.87
+    ],
+    [
+     "at",
+     1.0
+    ],
+    [
+     "once",
+     1.1
+    ]
+   ]
+  },
+  {
+   "text": "Or enlarge a single one.",
+   "dur": 1.438,
+   "pause": 0,
+   "words": [
+    [
+     "Or",
+     0
+    ],
+    [
+     "enlarge",
+     0.18
+    ],
+    [
+     "a",
+     0.66
+    ],
+    [
+     "single",
+     0.77
+    ],
+    [
+     "one",
+     1.16
+    ]
+   ]
+  }
+ ],
+ "speed": [
+  {
+   "text": "And it is fast:",
+   "dur": 0.884,
+   "pause": 0.36,
+   "words": [
+    [
+     "And",
+     0
+    ],
+    [
+     "it",
+     0.09
+    ],
+    [
+     "is",
+     0.18
+    ],
+    [
+     "fast",
+     0.33
+    ]
+   ]
+  },
+  {
+   "text": "with 1.46 million cells,",
+   "dur": 2.097,
+   "pause": 0.248,
+   "words": [
+    [
+     "with",
+     0
+    ],
+    [
+     "one",
+     0.14
+    ],
+    [
+     "point",
+     0.36
+    ],
+    [
+     "four",
+     0.68
+    ],
+    [
+     "six",
+     0.93
+    ],
+    [
+     "million",
+     1.19
+    ],
+    [
+     "cells",
+     1.58
+    ]
+   ]
+  },
+  {
+   "text": "gene expression appears in about a second.",
+   "dur": 2.211,
+   "pause": 0,
+   "words": [
+    [
+     "gene",
+     0
+    ],
+    [
+     "expression",
+     0.22
+    ],
+    [
+     "appears",
+     0.84
+    ],
+    [
+     "in",
+     1.29
+    ],
+    [
+     "about",
+     1.41
+    ],
+    [
+     "a",
+     1.63
+    ],
+    [
+     "second",
+     1.69
+    ]
+   ]
+  }
+ ],
+ "share": [
+  {
+   "text": "Publish your app and share the link.",
+   "dur": 1.595,
+   "pause": 0.353,
+   "words": [
+    [
+     "Publish",
+     0
+    ],
+    [
+     "your",
+     0.33
+    ],
+    [
+     "app",
+     0.47
+    ],
+    [
+     "and",
+     0.75
+    ],
+    [
+     "share",
+     0.88
+    ],
+    [
+     "the",
+     1.13
+    ],
+    [
+     "link",
+     1.22
+    ]
+   ]
+  },
+  {
+   "text": "Readers only need a browser.",
+   "dur": 1.546,
+   "pause": 0,
+   "words": [
+    [
+     "Readers",
+     0
+    ],
+    [
+     "only",
+     0.41
+    ],
+    [
+     "need",
+     0.72
+    ],
+    [
+     "a",
+     0.91
+    ],
+    [
+     "browser",
+     0.97
+    ]
+   ]
+  }
+ ],
+ "end": [
+  {
+   "text": "CerebroNexus.",
+   "dur": 1.156,
+   "pause": 0.439,
+   "words": [
+    [
+     "Cerebro",
+     0.03
+    ],
+    [
+     "Nexus",
+     0.5
+    ]
+   ]
+  },
+  {
+   "text": "Build,",
+   "dur": 0.508,
+   "pause": 0.046,
+   "words": [
+    [
+     "Build",
+     0
+    ]
+   ]
+  },
+  {
+   "text": "explore,",
+   "dur": 0.639,
+   "pause": 0.089,
+   "words": [
+    [
+     "explore",
+     0
+    ]
+   ]
+  },
+  {
+   "text": "and publish your multimodal single-cell data.",
+   "dur": 2.437,
+   "pause": 0,
+   "words": [
+    [
+     "and",
+     0
+    ],
+    [
+     "publish",
+     0.1
+    ],
+    [
+     "your",
+     0.49
+    ],
+    [
+     "multimodal",
+     0.64
+    ],
+    [
+     "single-cell",
+     1.36
+    ],
+    [
+     "data",
+     2.0
+    ]
+   ]
+  }
+ ]
+}
