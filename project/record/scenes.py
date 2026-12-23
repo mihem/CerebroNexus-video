@@ -194,6 +194,66 @@ async def tour():
     r.save()
 
 
+async def genes():
+    x = await fresh(V)
+    pg = x.pg
+    await dataset(pg, "Mouse brain (Xenium Prime 5K)")
+    await notips(pg)
+    await nav(pg, "Spatial", 10)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(3000)
+    await pg.evaluate("()=>document.getElementById('spatial_projection_background_image').selectize.clear()")
+    await pg.wait_for_timeout(2000)
+    await sel(pg, "spatial_projection_plot_type", "Co-expression (RGB)", 5)
+    await sel(pg, "spatial_projection_rgb_layout", "separate", 5)
+    r = Rec(x, "genes")
+    r.cur = (500, 420)
+    await pg.mouse.move(*r.cur)
+    await r.frame(8)
+    for ch, g in zip("rgb", ["Rgs9", "Kcng2", "Nell1"]):
+        i = "spatial_projection_coexpr_" + ch
+        q = await rect(pg, f"document.getElementById('{i}').selectize.$control[0]")
+        await r.move(q[0], q[1], 14 if ch == "r" else 8)
+        await r.press()
+        await r.release()
+        await pg.wait_for_timeout(500)
+        await r.frame(3)
+        for k in g:
+            await pg.keyboard.type(k)
+            await pg.wait_for_timeout(350)
+            await r.frame(3)
+        await pg.wait_for_timeout(900)
+        await r.frame(5)
+        await pg.keyboard.press("Enter")
+        await pg.wait_for_timeout(3000)
+        r.mark(g)
+        await r.frame(16)
+    await r.frame(14)
+    q = await rect(
+        pg,
+        "(()=>{const e=document.getElementById('spatial_projection_rgb_layout');return e.selectize?e.selectize.$control[0]:e})()",
+    )
+    await r.move(q[0], q[1], 14)
+    await r.press()
+    await r.release()
+    await pg.wait_for_timeout(500)
+    await r.frame(5)
+    o = await rect(
+        pg,
+        "[...document.querySelectorAll('.selectize-dropdown .option')].find(e=>e.offsetParent&&/Composite/.test(e.innerText))",
+    )
+    await r.move(o[0], o[1], 9)
+    await r.press()
+    await r.release()
+    await pg.wait_for_timeout(4000)
+    r.mark("composite")
+    await r.frame(4)
+    await r.move(1290, 700, 18)
+    await r.frame(70)
+    r.save()
+    await shot(x, "genes_end")
+
+
 async def main():
     for n in sys.argv[1:]:
         t = time.time()
