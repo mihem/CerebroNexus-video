@@ -690,6 +690,32 @@ async def bench():
     )
 
 
+async def built():
+    x = await fresh("http://127.0.0.1:7463/")
+    pg = x.pg
+    await pg.wait_for_timeout(3000)
+    await notips(pg)
+    await pg.evaluate("()=>document.querySelector('a[data-value=coordinated_views]').click()")
+    await pg.wait_for_timeout(9000)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(3500)
+    await pg.locator("#cv-more-btn").click()
+    await pg.wait_for_timeout(1200)
+    await slider(pg, "cv-pct", 100)
+    await slider(pg, "cv-ps", 5)
+    await pg.wait_for_timeout(1500)
+    await pg.mouse.click(1410, 26)
+    await pg.wait_for_timeout(1500)
+    r = Rec(x, "built")
+    r.cur = (640, 640)
+    await pg.mouse.move(*r.cur)
+    await r.frame(8)
+    await shot(x, "built")
+    await r.move(900, 560, 30)
+    await r.frame(50)
+    r.save()
+
+
 async def main():
     for n in sys.argv[1:]:
         t = time.time()
