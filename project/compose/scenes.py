@@ -876,3 +876,43 @@ def fly(s, i):
     blend_text(im, (80, 96), "UMAP", font(40, "SemiBold"), INK, a)
     blend_text(im, (1000, 96), "Tissue", font(40, "SemiBold"), INK, a)
     return band(im, s, t, s["n"])
+
+
+# --- the whole website in a browser window
+_st = None
+
+
+def site(s, i):
+    global _st
+    w, x, y, b = 1480, 220, 22, 42
+    h = round(w * 810 / 1440)
+    if _st is None:
+        im = Image.new("RGB", (W, H), (222, 227, 234))
+        sh = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(sh).rounded_rectangle([x, y + 10, x + w, y + b + h + 8], 16, fill=95)
+        im.paste((95, 106, 124), (0, 0), sh.filter(ImageFilter.GaussianBlur(20)))
+        k = 3
+        f = Image.new("RGBA", (w * k, b * k), (0, 0, 0, 0))
+        d = ImageDraw.Draw(f)
+        d.rounded_rectangle([0, 0, w * k - 1, b * k + 60], 14 * k, fill=(236, 239, 244, 255))
+        for q, c in enumerate([(237, 106, 94), (245, 191, 79), (98, 197, 84)]):
+            d.ellipse([(18 + q * 22) * k, 14 * k, (32 + q * 22) * k, 28 * k], fill=c)
+        d.rounded_rectangle([100 * k, 8 * k, (w - 20) * k, 34 * k], 13 * k, fill=(255, 255, 255, 255))
+        f = f.resize((w, b), Image.LANCZOS)
+        im.paste(f, (x, y), f)
+        _st = im
+    row = s["rows"][min(i, len(s["rows"]) - 1)]
+    t = i / FPS
+    im = _st.copy()
+    src = Image.open(f"{FOOT}/{s['name']}/{row[0]:05d}.jpg").convert("RGB")
+    im.paste(src.resize((w, h), Image.LANCZOS), (x, y + b))
+    z = w / 1440
+    px, py = int(x + row[1] * z), int(y + b + row[2] * z)
+    if row[3]:
+        o = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
+        ImageDraw.Draw(o).ellipse(
+            [24, 24, 96, 96], fill=(240, 122, 30, 70), outline=(240, 122, 30, 230), width=5
+        )
+        im.paste(o, (px - 60, py - 60), o)
+    im.paste(CUR, (px - 3, py - 3), CUR)
+    return band(im, s, t, s["n"])
