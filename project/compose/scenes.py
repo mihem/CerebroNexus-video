@@ -232,3 +232,75 @@ def speed(s, i):
     else:
         d.text((X + 34, Y + 128), "Choose a gene", font=font(44, "SemiBold"), fill=INK, anchor="lm")
     return im
+
+
+_sh = None
+
+
+def share_assets():
+    """laptop, its base, and phone"""
+    k = 2
+    lap = Image.open(A + "/demo_lap.png").convert("RGB")
+    ph = Image.open(A + "/demo_phone.png").convert("RGB")
+    LW = 1060
+    LH = round(LW * lap.height / lap.width)
+    bar = 46
+    L = Image.new("RGBA", ((LW + 40) * k, (LH + bar + 40) * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(L)
+    d.rounded_rectangle([0, 0, (LW + 40) * k, (LH + bar + 40) * k], 26 * k, fill=(16, 22, 32, 255))
+    d.rounded_rectangle(
+        [20 * k, 20 * k, (LW + 20) * k, (20 + bar + 20) * k], 10 * k, fill=(233, 236, 241, 255)
+    )
+    for q, c in enumerate([(237, 106, 94), (245, 191, 79), (98, 197, 84)]):
+        d.ellipse([(38 + q * 22) * k, (37) * k, (50 + q * 22) * k, (49) * k], fill=c)
+    d.rounded_rectangle([120 * k, 28 * k, (LW - 60) * k, 58 * k], 15 * k, fill=(255, 255, 255, 255))
+    d.text(
+        (142 * k, 43 * k),
+        "osmzhlab.uni-muenster.de/shiny/demo",
+        font=font(18 * k, "Medium"),
+        fill=(40, 48, 60),
+        anchor="lm",
+    )
+    L.paste(lap.resize((LW * k, LH * k), Image.LANCZOS), (20 * k, (20 + bar) * k))
+    L = L.resize((LW + 40, LH + bar + 40), Image.LANCZOS)
+    base = Image.new("RGBA", ((LW + 240) * k, 34 * k), (0, 0, 0, 0))
+    ImageDraw.Draw(base).rounded_rectangle(
+        [0, -20 * k, (LW + 240) * k, 30 * k], 16 * k, fill=(200, 207, 217, 255)
+    )
+    base = base.resize((LW + 240, 34), Image.LANCZOS)
+    PW = 290
+    PH = round(PW * ph.height / ph.width)
+    P = Image.new("RGBA", ((PW + 24) * k, (PH + 24) * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(P)
+    d.rounded_rectangle(
+        [0, 0, (PW + 24) * k - 1, (PH + 24) * k - 1],
+        44 * k,
+        fill=(16, 22, 32, 255),
+        outline=(200, 207, 217, 255),
+        width=3 * k,
+    )
+    mk = Image.new("L", (PW * k, PH * k), 0)
+    ImageDraw.Draw(mk).rounded_rectangle([0, 0, PW * k - 1, PH * k - 1], 33 * k, fill=255)
+    P.paste(ph.resize((PW * k, PH * k), Image.LANCZOS), (12 * k, 12 * k), mk)
+    P = P.resize((PW + 24, PH + 24), Image.LANCZOS)
+    return L, base, P
+
+
+def share(s, i):
+    """public demo on laptop and phone"""
+    global _sh
+    if _sh is None:
+        _sh = share_assets()
+    L, B, P = _sh
+    t = i / FPS
+    im = Image.new("RGB", (W, H), (236, 239, 244))
+    e = ez(t / 0.7)
+    lx = (W - L.width) // 2 - 150
+    ly = int(AH - L.height - 52 + (1 - e) * 60)
+    im.paste(L, (lx, ly), L)
+    im.paste(B, (lx - 100, ly + L.height - 4), B)
+    e2 = ez((t - 0.8) / 0.8)
+    px = lx + L.width - 60
+    py = int(AH - P.height - 36 + (1 - e2) * (P.height + 80))
+    im.paste(P, (px, py), P)
+    return band(im, s, t, s["n"])
