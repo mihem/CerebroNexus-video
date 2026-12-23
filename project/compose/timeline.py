@@ -232,6 +232,20 @@ scenes = [
 ]
 
 
+if VERSION == "short":
+    # starts when the logo is already there; "skip" starts a scene later, "take" uses only some phrases of a line
+    by = {(q["kind"], q.get("name")): q for q in reversed(scenes)}
+    S_ = lambda k, nme=None, **w: dict(by[k, nme], part=None, **w)
+    scenes = [
+        S_("flow", n=294, skip=1.15, voice=("name", [1.75, 4.95])),
+        S_("app", "linked"),
+        S_("fly", n=108),
+        S_("speed", n=204),
+        S_("share", n=84, voice=("share", [0.35]), take=(0, 1)),
+        S_("end", n=152, voice=("end", [0.3, None, None]), take=(1, 4)),
+    ]
+
+
 XF = 10  # pictures of overlap between two scenes
 pos = 0
 for s in scenes:
