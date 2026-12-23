@@ -828,3 +828,51 @@ def flow(s, i):
         f.putalpha(f.getchannel("A").point(lambda z_: int(z_ * q)))
         im.paste(f, (int(1170 + 70 * (1 - q)), int(LY - f.height / 2)), f)
     return band(im, s, i / FPS, s["n"])
+
+
+# --- the circled cells fly from the UMAP to their place in the tissue
+_fl = None
+
+
+def fly(s, i):
+    global _fl
+    t = i / FPS
+    if _fl is None:
+        c, col, sel = cells()
+        U = fit2(c[:, :2], (80, 150, 860, 840))
+        S_ = fit(c[:, 2:], (1000, 150, 1860, 840))
+        g = np.zeros((AH, W, 3)) + np.array([14, 22, 33])
+        splat(g, U[~sel], (74, 94, 120), 0.95, 0.8)
+        splat(g, S_[~sel], (80, 102, 128), 0.95, 0.8)
+        k = np.flatnonzero(sel)
+        r = np.random.default_rng(2)
+        o = np.argsort(U[k, 0])
+        d = np.empty(len(k))
+        d[o] = np.linspace(0, 1.15, len(k))
+        _fl = g, U[k], S_[k], d + r.uniform(0, 0.22, len(k)), r.normal(0, 1, (len(k), 2))
+    g, U, S_, d, j = _fl
+    f = g.copy()
+    splat(f, U, np.array(PURPLE) * 0.8, 1.5)
+    v = np.clip((t - 0.45 - d) / 1.35, 0, 1)
+    e = v * v * v * (v * (6 * v - 15) + 10)
+    m = v > 0
+    C = (U + S_) / 2 + np.c_[j[:, 0] * 46, -250 + j[:, 1] * 60]
+    P_ = (1 - e)[:, None] ** 2 * U + 2 * ((1 - e) * e)[:, None] * C + (e**2)[:, None] * S_
+    if m.any():
+        glow = np.zeros((AH // 4 + 1, W // 4 + 1, 3))
+        fm = m & (v < 1)
+        splat(glow, P_[fm] / 4, PURPLE, 1.2, 0.5)
+        gl = np.asarray(
+            Image.fromarray(glow.clip(0, 255).astype("uint8"))
+            .filter(ImageFilter.GaussianBlur(3))
+            .resize((W // 4 * 4 + 4, AH // 4 * 4 + 4), Image.BILINEAR),
+            float,
+        )[:AH, :W]
+        f = f + gl * 0.55
+        splat(f, P_[m], PURPLE, 2.1)
+    im = Image.new("RGB", (W, H), NAVY)
+    im.paste(Image.fromarray(f.clip(0, 255).astype("uint8")), (0, 0))
+    a = ez(t / 0.35)
+    blend_text(im, (80, 96), "UMAP", font(40, "SemiBold"), INK, a)
+    blend_text(im, (1000, 96), "Tissue", font(40, "SemiBold"), INK, a)
+    return band(im, s, t, s["n"])
