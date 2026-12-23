@@ -1,0 +1,14 @@
+# too large for Git, see README "What is missing here"
+*.mp4
+*.log
+__pycache__/
+/project/archive/
+/project/out/
+/project/footage*/
+/project/app/*
+!/project/app/folder_dialog/
+/project/voice/model/
+/project/music/samples/*/
+/project/inputs/mouse_brain_*
+/project/assets/videos_*/
+*_internal.md
