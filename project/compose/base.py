@@ -69,3 +69,44 @@ def cam(keys, t):
             e = ez((t - a[0]) / (b[0] - a[0]))
             return tuple(p + (q - p) * e for p, q in zip(a[1:], b[1:]))
     return keys[-1][1:]
+
+
+def cursor_img(px=46):
+    k = 4
+    s = px * k
+    P = [(0, 0), (0, 0.78), (0.19, 0.61), (0.31, 0.90), (0.43, 0.85), (0.31, 0.565), (0.56, 0.565)]
+    im = Image.new("RGBA", (int(s * 0.75), int(s * 1.05)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    o = s * 0.06
+    pts = [(o + x * s, o + y * s) for x, y in P]
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).polygon([(x + s * 0.03, y + s * 0.05) for x, y in pts], fill=(0, 0, 0, 110))
+    im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(s * 0.03)))
+    d = ImageDraw.Draw(im)
+    d.polygon(pts, fill=(20, 20, 20, 255))
+    d.line(pts + [pts[0]], fill=(255, 255, 255, 255), width=int(s * 0.05), joint="curve")
+    return im.resize((im.width // k, im.height // k), Image.LANCZOS)
+
+
+CUR = cursor_img()
+
+
+def blend_text(im, xy, t, f, col, a, anchor="ls"):
+    """text that fades in, a = 0 to 1"""
+    if a <= 0 or not t:
+        return
+    bg = im.getpixel((int(min(im.width - 1, max(0, xy[0]))), int(min(im.height - 1, xy[1]))))[:3]
+    ImageDraw.Draw(im).text(
+        xy, t, font=f, fill=tuple(int(b + (c - b) * a) for b, c in zip(bg, col)), anchor=anchor
+    )
+
+
+LOGO = Image.open(A + "/logo.png").convert("RGBA")
+
+
+def logo_at(im, cx, cy, h, a=1):
+    """logo of height h around the point cx, cy"""
+    l = LOGO.resize((int(LOGO.width * h / LOGO.height), int(h)), Image.LANCZOS)
+    if a < 1:
+        l.putalpha(l.getchannel("A").point(lambda v: int(v * a)))
+    im.paste(l, (int(cx - l.width / 2), int(cy - l.height / 2)), l)
