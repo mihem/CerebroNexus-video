@@ -506,3 +506,62 @@ def end(t, im, tg, b):
         C.blend_text(im, (540, 920), "mheming.com/CerebroNexus", font(56, "Bold"), WHITE, a, "ms")
         C.blend_text(im, (540, 985), "github.com/mihem/CerebroNexus", font(34, "Medium"), C.SOFT, a, "ms")
     return im
+
+
+def scene(k, tg):
+    n, b0, col = SC[k]
+    t = tg - T(b0)
+    im = ground(col, max(0, t), k)
+    ph = (tg / Q) % 2
+    b = math.exp(-4.5 * ph * Q) if tg > T(3) else 0
+    if n[:3] == "got":
+        return got(int(n[3]), t, im, tg)
+    if n == "logo":
+        return logo(t, im, tg)
+    return dict(cells=cells, tcells=tcells, sections=sections, speed=speed, code=code, end=end)[n](
+        t, im, tg, b
+    )
+
+
+WIPE = 0.17
+
+
+def render(f):
+    tg = f / FPS
+    k = max(j for j, s in enumerate(SC) if T(s[1]) <= tg + 1e-6)
+    im = scene(k, tg)
+    v = (tg - T(SC[k][1]) + 1 / FPS) / WIPE
+    if k >= 3 and v < 1:  # the new scene opens in a growing hexagon
+        old = scene_hold(k - 1, T(SC[k][1]) - 1 / FPS)
+        r = int(80 + (1 - (1 - v) ** 2) * 900)
+        m = Image.new("L", (N, N), 0)
+        ImageDraw.Draw(m).polygon(hexagon(540, 540, r), fill=255)
+        e = Image.new("L", (N, N), 0)
+        ImageDraw.Draw(e).polygon(hexagon(540, 540, r + 34), fill=255)
+        old.paste(YEL, (0, 0), e)
+        old.paste(im, (0, 0), m)
+        im = old
+    return im
+
+
+_ho = {}
+
+
+def scene_hold(k, tg):
+    if k not in _ho:
+        _ho.clear()
+        _ho[k] = scene(k, tg)
+    return _ho[k].copy()
+
+
+def raw(f):
+    return render(f).tobytes()
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "still":
+        os.makedirs(C.OUT + "/stills", exist_ok=True)
+        for t in sys.argv[2:]:
+            render(int(round(float(t) * FPS))).save(f"{C.OUT}/stills/catchy_{t}.png")
+    else:
+        write_video(sys.argv[2], (N, N), TOTAL, raw)
