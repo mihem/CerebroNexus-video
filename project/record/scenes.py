@@ -119,6 +119,81 @@ async def linked():
     await shot(x, "expr")
 
 
+async def tour():
+    """The whole website: scroll the overview page, open three pages, change the data set, open the tissue page. Loading times are left out."""
+    x = await fresh(V)
+    pg = x.pg
+    ren = "Ren et al. COVID-19 atlas (1.46M + TCR/BCR)"
+    await dataset(pg, ren, 12)
+    await notips(pg)
+    link = lambda v: rect(pg, f"document.querySelector('.sidebar-menu a[data-value={v}]')")
+    gene = "()=>{const s=document.getElementById('expression_genes_input').selectize;s.addOption({value:'CD3D',label:'CD3D',text:'CD3D'});s.setValue(['CD3D'])}"
+    for n, w in (
+        ("Projection", 12),
+        ("Gene expression", 10),
+        ("Immune repertoire", 14),
+    ):  # visit once, so that the pages are drawn when they are filmed
+        await nav(pg, n, w)
+        if n == "Gene expression":
+            await pg.evaluate(gene)
+            await pg.wait_for_timeout(4000)
+    await nav(pg, "Data info", 5)
+    r = Rec(x, "tour")
+    r.cur = (820, 520)
+    await pg.mouse.move(*r.cur)
+    await r.frame(18)
+    r.mark("scroll")
+    n = 46
+    for i in range(1, n + 1):
+        await pg.evaluate(
+            "(y)=>new Promise(k=>{document.querySelector('.content-wrapper').scrollTop=y;requestAnimationFrame(()=>requestAnimationFrame(k))})",
+            620 * (0.5 - 0.5 * math.cos(math.pi * i / n)),
+        )
+        await r.frame()
+    await r.frame(6)
+    for v, w, h in (("overview", 7, 22), ("geneExpression", 8, 22), ("immune_repertoire", 9, 24)):
+        q = await link(v)
+        await r.move(130, q[1], 15)
+        await r.press()
+        await r.frame(2)
+        await r.release()
+        await pg.wait_for_timeout(w * 1000)
+        r.mark(v)
+        await r.frame(3)
+        await r.move(700 + (v != "overview") * 60, 470, 16)
+        await r.frame(h)
+    q = await rect(pg, "document.getElementById('crb_file_selector').selectize.$control[0]")
+    await r.move(q[0], q[1], 16)
+    await r.press()
+    await r.release()
+    await pg.wait_for_timeout(700)
+    r.mark("data")
+    await r.frame(8)
+    o = await rect(
+        pg,
+        "[...document.querySelectorAll('.selectize-dropdown .option')].find(e=>e.offsetParent&&/Xenium Prime/.test(e.innerText))",
+    )
+    await r.move(min(o[0], 150), o[1], 12)
+    await r.frame(4)
+    await r.press()
+    await r.frame(2)
+    await r.release()
+    await pg.wait_for_timeout(12000)
+    r.mark("loaded")
+    await r.frame(3)
+    q = await link("spatial")
+    await r.move(130, q[1], 12)
+    await r.press()
+    await r.frame(2)
+    await r.release()
+    await pg.wait_for_timeout(15000)
+    r.mark("spatial")
+    await r.frame(4)
+    await r.move(900, 430, 18)
+    await r.frame(60)
+    r.save()
+
+
 async def main():
     for n in sys.argv[1:]:
         t = time.time()
