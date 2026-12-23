@@ -33,3 +33,16 @@ Some folders in `project/` are too large for Git:
 | `voice/model/` | 330 MB | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), commit f3ff357; only to speak a line again |
 | `app/CerebroNexus/` | 66 MB | `./make.sh app`; only to record |
 | `inputs/mouse_brain_*` | 22 MB | `inputs/make_mouse_brain.R`, `inputs/make_mouse_brain_image.py`; only to record |
+
+## Change something
+
+| What | Where in `project/` |
+|---|---|
+| Spoken text and subtitles | `voice/script.json`, then `./make.sh speak <line>` (only the changed line: every run sounds a little different) |
+| Order, length, camera, data credits | `compose/timeline.py` |
+| How a scene looks, end card | `compose/scenes.py` |
+| Logo | `assets/logo.png`, made from `CerebroNexus_v5.svg`; places of its parts: `LG_` in `compose/scenes.py` |
+| Square video | `compose/catchy.py` |
+| Music | `music/marimba.py` (long, short), `music/catchy.py` |
+
+The music follows the pictures. If a scene moves, change the bars in the music file, too; they are listed at its top.
