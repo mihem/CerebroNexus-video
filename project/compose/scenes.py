@@ -304,3 +304,57 @@ def share(s, i):
     py = int(AH - P.height - 36 + (1 - e2) * (P.height + 80))
     im.paste(P, (px, py), P)
     return band(im, s, t, s["n"])
+
+
+# --- cells of the Xenium section, colors as in the app
+_c = None
+
+
+def cells():
+    global _c
+    if _c is None:
+        r = list(csv.DictReader(gzip.open(A + "/xenium_cells.csv.gz", "rt")))
+        v = lambda k: np.array([float(q[k]) if q[k] not in ("NA", "") else np.nan for q in r])
+        u = np.c_[v("ux"), v("uy"), v("sx"), v("sy")]
+        ok = ~np.isnan(u).any(1)
+        pal = json.load(open(A + "/xenium_colors.json"))
+        col = np.array([pal.get(q["cluster"], (120, 120, 140)) for q in r], float)
+        sel = np.zeros(len(r), bool)
+        sel[json.load(open(A + "/xenium_selected.json"))] = True
+        _c = u[ok], col[ok], sel[ok]
+    return _c
+
+
+def fit(xy, box):
+    """scale points into box (x0,y0,x1,y1), y upwards, same scale in x and y"""
+    lo, hi = xy.min(0), xy.max(0)
+    k = min((box[2] - box[0]) / (hi[0] - lo[0]), (box[3] - box[1]) / (hi[1] - lo[1]))
+    w = (hi - lo) * k
+    x = box[0] + ((box[2] - box[0]) - w[0]) / 2 + (xy[:, 0] - lo[0]) * k
+    y = box[3] - ((box[3] - box[1]) - w[1]) / 2 - (xy[:, 1] - lo[1]) * k
+    return np.c_[x, y]
+
+
+def fit2(xy, box):
+    lo, hi = xy.min(0), xy.max(0)
+    return np.c_[
+        box[0] + (xy[:, 0] - lo[0]) / (hi[0] - lo[0]) * (box[2] - box[0]),
+        box[3] - (xy[:, 1] - lo[1]) / (hi[1] - lo[1]) * (box[3] - box[1]),
+    ]
+
+
+def splat(img, xy, col, r=1.4, a=1.0):
+    """soft round dots, drawn into a float picture (h,w,3) in the given order"""
+    R = int(math.ceil(r + 0.5))
+    ix = np.floor(xy).astype(int)
+    fr = xy - ix
+    col = np.broadcast_to(np.asarray(col, float), (len(xy), 3))
+    h, w = img.shape[:2]
+    for dy in range(-R, R + 1):
+        for dx in range(-R, R + 1):
+            m = np.clip(r + 0.5 - np.hypot(dx + 0.5 - fr[:, 0], dy + 0.5 - fr[:, 1]), 0, 1) * a
+            k = m > 0
+            X, Y = ix[k, 0] + dx, ix[k, 1] + dy
+            q = (X >= 0) & (Y >= 0) & (X < w) & (Y < h)
+            X, Y, mm, cc = X[q], Y[q], m[k][q][:, None], col[k][q]
+            img[Y, X] = img[Y, X] * (1 - mm) + cc * mm
