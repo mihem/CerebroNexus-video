@@ -887,22 +887,21 @@ def end(s, i):
     for k, (w, d_) in enumerate((("Build.", 0), ("Explore.", 1), ("Publish.", 2))):
         blend_text(
             im,
-            (900 + [0, 212, 494][k], 282),
+            (900 + [0, 212, 494][k], 345),
             w,
             font(66, "SemiBold"),
             INK,
             a(CUES[-3 + k]["t"] - scenes[-1]["start"] / FPS - 0.1),
         )
-    blend_text(im, (902, 336), "Free and open source", font(34, "Regular"), SOFT, a(0.5))
+    blend_text(im, (902, 399), "Free and open source", font(34, "Regular"), SOFT, a(0.5))
     for k, (h_, l) in enumerate(
         (
             ("Website and documentation", "mheming.com/CerebroNexus"),
             ("Code", "github.com/mihem/CerebroNexus"),
-            ("Preprint", "[ link follows ]"),
         )
     ):
-        blend_text(im, (902, 446 + k * 126), h_, font(26, "Medium"), ORG, a(0.7 + 0.2 * k))
-        blend_text(im, (902, 490 + k * 126), l, font(38, "Medium"), INK if k < 2 else SOFT, a(0.7 + 0.2 * k))
+        blend_text(im, (902, 509 + k * 126), h_, font(26, "Medium"), ORG, a(0.7 + 0.2 * k))
+        blend_text(im, (902, 553 + k * 126), l, font(38, "Medium"), INK, a(0.7 + 0.2 * k))
     blend_text(im, (W / 2, 952), "Developed by", font(26, "Medium"), ORG, a(1.6), "ms")
     blend_text(im, (W / 2, 1000), "Xuesong Wang  ·  Michael Heming", font(38, "SemiBold"), INK, a(1.6), "ms")
     blend_text(im, (W - 40, 1054), "AI-generated voice", font(20, "Regular"), MUTED, a(1.6), "rs")
