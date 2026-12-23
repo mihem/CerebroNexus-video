@@ -358,3 +358,192 @@ def splat(img, xy, col, r=1.4, a=1.0):
             q = (X >= 0) & (Y >= 0) & (X < w) & (Y < h)
             X, Y, mm, cc = X[q], Y[q], m[k][q][:, None], col[k][q]
             img[Y, X] = img[Y, X] * (1 - mm) + cc * mm
+
+
+# --- opening: a printed figure with three kinds of data that cannot be explored
+def wt(key, k, word):
+    """seconds from the start of phrase k until this word is spoken"""
+    W_ = PH[key][k]["words"]
+    return next((w[1] for w in W_ if w[0].lower() == word), None) or next(
+        w[1] for w in W_ if w[0].lower().startswith(word)
+    )  # the exact word first: "gene" is not "generate"
+
+
+_pn = None
+
+
+def panels():
+    """the three panels of the printed figure, from real data: UMAP and tissue of the Xenium section, clonal expansion of the COVID-19 atlas"""
+    global _pn
+    if _pn is None:
+        c, col, _ = cells()
+        o = np.random.default_rng(1).permutation(len(c))
+        a = np.full((330, 342, 3), 255.0)
+        splat(a, fit2(c[o, :2], (8, 8, 334, 322)), col[o] * 0.95, 0.62)
+        b = np.full((330, 342, 3), 255.0)
+        splat(b, fit(c[o, 2:], (4, 30, 338, 300)), col[o] * 0.95, 0.62)
+        L, m = load("ren")
+        im = Image.open(f"{FOOT}/ren/{L[14][0]:05d}.jpg").convert("RGB")
+        K = im.width / 1440
+        e = Image.new("RGB", (342, 330), (255, 255, 255))
+        e.paste(
+            im.crop((int(738 * K), int(262 * K), int(1346 * K), int(756 * K))).resize(
+                (334, 272), Image.LANCZOS
+            ),
+            (4, 28),
+        )
+        _pn = [
+            Image.fromarray(q.clip(0, 255).astype("uint8")).resize((456, 440), Image.BICUBIC) for q in (a, b)
+        ] + [
+            e.resize((456, 440), Image.BICUBIC)
+        ]  # small pictures, as in print
+    return _pn
+
+
+PX = (62, 552, 1042)
+PY = 238
+NAMES = ("Gene expression", "Spatial", "Immune receptors")
+_pp = _pg = None
+
+
+def paper_page():
+    PW, PHH = 1560, 1300
+    p = Image.new("RGB", (PW, PHH), (253, 253, 251))
+    d = ImageDraw.Draw(p)
+    bar = lambda x, y, w, h, g: d.rounded_rectangle([x, y, x + w, y + h], h // 2, fill=(g, g, g + 2))
+    r = np.random.default_rng(4)
+    bar(62, 62, 980, 30, 62)
+    bar(62, 110, 640, 30, 62)
+    d.rectangle([40, 168, 1520, 712], fill=(255, 255, 255), outline=(208, 211, 216), width=2)
+    for k, (x, q, nme) in enumerate(zip(PX, panels(), NAMES)):
+        p.paste(q, (x, PY))
+        d.text((x + 4, 214), "abc"[k], font=font(34, "Bold"), fill=(40, 42, 48), anchor="ls")
+        d.text((x + 36, 214), nme, font=font(28, "SemiBold"), fill=(60, 62, 68), anchor="ls")
+    d.text((44, 752), "Figure 1", font=font(26, "Bold"), fill=(60, 62, 68), anchor="ls")
+    bar(160, 736, 1300, 13, 170)
+    bar(44, 772, 900, 13, 190)
+    for x in (44, 798):
+        for k in range(14):
+            bar(x, 826 + k * 33, int(716 if (k + 1) % 6 else 716 * r.uniform(0.35, 0.75)), 13, 196)
+    return p
+
+
+KCOL = ((101, 198, 236), (246, 177, 87), (213, 11, 82))
+KTXT = (
+    (101, 198, 236),
+    (246, 177, 87),
+    (245, 92, 140),
+)  # colors of the three lines in the logo: gene expression, tissue, immune receptors; lighter red for text on dark ground
+
+
+def but():
+    return next(k for k, p in enumerate(PH["hook"]) if p["text"].startswith("But"))
+
+
+PAGE = next((s for s in scenes if s["kind"] == "paper"), dict(kind="paper", n=400, voice=("hook", [0.35])))
+
+
+def paper_view(s, t):
+    """left edge, top edge and zoom of the camera over the page"""
+    T2 = place(s)[but()]["t"]
+    q = ez((t - T2 + 0.5) / 1.6)
+    zf = 1 + 0.12 * ez(t / 0.7) * ez(t / 4) + 0.13 * q
+    w = W / zf
+    h = AH / zf
+    return min(max(960 - w / 2, 0), W - w), min(max(470 + q * 10 - h / 2, 0), 1500 - h), zf
+
+
+def paper(s, i):
+    global _pp, _pg
+    if _pp is None:
+        _pp = paper_page()
+        _pg = Image.blend(_pp.convert("L").convert("RGB"), Image.new("RGB", _pp.size, (214, 217, 222)), 0.22)
+    t = i / FPS
+    im = Image.new("RGB", (W, H), (222, 227, 234))
+    c = place(s)
+    at = lambda w: next(
+        c[k]["t"] + wt("hook", k, w)
+        for k, p in enumerate(PH["hook"])
+        if any(x[0].lower() == w for x in p["words"])
+    )
+    g = [at("gene"), at("spatial"), at("immune")]
+    T2 = c[but()]["t"]
+    TS = at("static")
+    k = ez(t / 0.7)
+    x0, y0, zf = paper_view(s, t)
+    w = W / zf
+    h = AH / zf
+    bg = Image.new("RGB", (W, 1500), (222, 227, 234))
+    sh = Image.new("L", (W, 1500), 0)
+    ImageDraw.Draw(sh).rectangle([186, int(66 + (1 - k) * 60), 1746, 1500], fill=70)
+    bg.paste((120, 130, 145), (0, 0), sh.filter(ImageFilter.GaussianBlur(18)))
+    Y0 = int(54 + (1 - k) * 60)
+    pg = _pp
+    lit = min(1, max(0, (t - g[0] + 0.1) / 0.25)) * (
+        1 - ez((t - T2 + 0.15) / 0.4)
+    )  # the spoken panel is lit in its color of the logo, the others step back
+    if lit > 0:
+        on = [ez((t - x + 0.1) / 0.25) for x in g] + [0]
+        cur = [on[j] * (1 - 0.72 * on[j + 1]) for j in range(3)]
+        pg = _pp.copy()
+        wh = Image.new("RGB", (484, 528), (255, 255, 255))
+        for j, x in enumerate(PX):
+            bx = (x - 14, 176)
+            pt = pg.crop((bx[0], bx[1], bx[0] + 484, bx[1] + 528))
+            pg.paste(Image.blend(pt, wh, 0.62 * lit * (1 - max(cur[j], 0.0 if not on[j] else 0.45))), bx)
+            if cur[j] * lit > 0.03:
+                ov = Image.new("RGBA", (484, 528), (0, 0, 0, 0))
+                ImageDraw.Draw(ov).rounded_rectangle(
+                    [3, 3, 480, 524],
+                    16,
+                    outline=KCOL[j] + (int(255 * max(0, (cur[j] - 0.28) / 0.72) * lit),),
+                    width=8,
+                )
+                pg.paste(ov, bx, ov)
+    al3 = ez((t - at("multimodal") + 0.1) / 0.35) * (
+        1 - ez((t - g[0] + 0.3) / 0.35)
+    )  # "multimodal": all three frames at once
+    if al3 > 0.02:
+        pg = pg.copy()
+        for j, x in enumerate(PX):
+            ov = Image.new("RGBA", (484, 528), (0, 0, 0, 0))
+            ImageDraw.Draw(ov).rounded_rectangle(
+                [3, 3, 480, 524], 16, outline=KCOL[j] + (int(255 * al3),), width=8
+            )
+            pg.paste(ov, (x - 14, 176), ov)
+    gr = ez((t - TS + 0.05) / 0.6)  # "static": the figure loses its color
+    if gr > 0:
+        pg = Image.blend(pg, _pg, gr)
+    bg.paste(pg, (180, Y0))
+    im.paste(bg.resize((W, AH), Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h)), (0, 0))
+    K = [
+        (0, 1000, 985),
+        (T2 - 0.7, 1000, 985),
+        (T2 + 0.1, 520, 560),
+        (T2 + 0.5, 520, 560),
+        (T2 + 0.95, 1010, 520),
+        (T2 + 1.1, 1010, 520),
+    ]
+    mx, my = K[-1][1:]  # the pointer clicks and tries to select cells, nothing happens
+    for a, b_ in zip(K, K[1:]):
+        if a[0] <= t <= b_[0]:
+            v = ez((t - a[0]) / (b_[0] - a[0]))
+            mx, my = a[1] + (b_[1] - a[1]) * v, a[2] + (b_[2] - a[2]) * v
+            break
+    if t > T2 + 1.1:
+        v = min(1, (t - T2 - 1.1) / 1.2)
+        th = 2 * math.pi * v
+        mx, my = 1010 + 74 * (1 - math.cos(th)), 520 + 62 * math.sin(th)
+    px, py = (mx - x0) * zf, (my - y0) * zf
+    for c0 in (T2 + 0.12, T2 + 0.4, T2 + 1.05, T2 + 2.35):
+        v = (t - c0) / 0.32
+        if 0 <= v < 1:
+            R = int(16 + 34 * v)
+            o = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
+            ImageDraw.Draw(o).ellipse(
+                [60 - R, 60 - R, 60 + R, 60 + R], outline=(70, 80, 95, int(210 * (1 - v))), width=5
+            )
+            im.paste(o, (int(px) - 60, int(py) - 60), o)
+    if py < AH - 4:
+        im.paste(CUR, (int(px) - 3, int(py) - 3), CUR)
+    return band(im, s, t, s["n"])
