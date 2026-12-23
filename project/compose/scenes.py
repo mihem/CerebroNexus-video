@@ -626,3 +626,205 @@ def logo_lit(w, glow):
         if v > 0.01:
             o = o + l * float(v)
     return Image.fromarray(np.dstack([o.clip(0, 255), al]).astype("uint8"), "RGBA")
+
+
+# --- the three panels become one logo; R and Python objects flow in and come out as an app
+_fw = None
+_fd = None
+_cd = None
+
+
+def cards():
+    """per panel: gray and colored card"""
+    global _cd
+    if _cd is None:
+        _cd = []
+        for j_, (q, nme) in enumerate(zip(panels(), NAMES)):
+            r = []
+            for on in (0, 1):
+                k = 2
+                c = Image.new("RGBA", (500 * k, 530 * k), (0, 0, 0, 0))
+                d = ImageDraw.Draw(c)
+                d.rounded_rectangle(
+                    [0, 0, 500 * k - 1, 530 * k - 1],
+                    24 * k,
+                    fill=(255, 255, 255, 255) if on else (246, 247, 248, 255),
+                    outline=KCOL[j_] if on else (200, 205, 212),
+                    width=(9 if on else 2) * k,
+                )
+                d.text((26 * k, 54 * k), "abc"[j_], font=font(34 * k, "Bold"), fill=(40, 42, 48), anchor="ls")
+                d.text((58 * k, 54 * k), nme, font=font(28 * k, "SemiBold"), fill=(60, 62, 68), anchor="ls")
+                p = (
+                    q
+                    if on
+                    else Image.blend(
+                        q.convert("L").convert("RGB"), Image.new("RGB", q.size, (246, 247, 248)), 0.15
+                    )
+                )
+                c.paste(p.resize((456 * k, 440 * k), Image.BICUBIC), (22 * k, 76 * k))
+                r.append(c.resize((500, 530), Image.LANCZOS))
+            _cd.append(r)
+    return _cd
+
+
+WAIT = ((300, 465), (1620, 262), (1620, 668))  # where the panels wait beside the logo, z = .72
+LOGO_H = 800  # height of the large logo
+
+
+def flow(s, i):
+    global _fw, _fd
+    t0 = i / FPS + s.get("skip", 0)
+    c = place(s)
+    w1 = lambda w: c[1]["t"] + wt("name", 1, w)
+    shift = w1("multimodal") - 1.3
+    t = t0 - shift
+    tA = w1("interactive") - shift - 0.3
+    one = c[0]["t"] + wt("name", 0, "all") - 0.1
+    im = Image.new("RGB", (W, H), NAVY)
+    e = ez((t - 0.65) / 0.8)
+    LX, LY = 960 - 60 * e, AH / 2
+    if _fd is None:
+        r = np.random.default_rng(3)
+        n = 620
+        cc, col, _ = cells()
+        _fd = dict(
+            t0=np.r_[r.uniform(1.9, 6.2, n), r.uniform(tA - 0.35, tA + 3.2, n)],
+            lane=r.integers(0, 5, 2 * n),
+            j=r.normal(0, 1, (2 * n, 2)),
+            c=col[r.integers(0, len(col), 2 * n)] * 0.55 + np.array([255, 255, 255]) * 0.45,
+            out=np.r_[np.zeros(n, bool), np.ones(n, bool)],
+            ey=r.uniform(-150, 170, 2 * n),
+        )
+        a = Image.open(f"{FOOT}/tour/{load('tour')[0][load('tour')[1]['spatial']+30][0]:05d}.jpg").convert(
+            "RGB"
+        )
+        w = 690
+        h = round(w * 810 / 1440)
+        k = 2
+        f = Image.new("RGBA", ((w + 20) * k, (h + 56) * k), (0, 0, 0, 0))
+        d = ImageDraw.Draw(f)
+        d.rounded_rectangle([0, 0, (w + 20) * k - 1, (h + 56) * k - 1], 16 * k, fill=(233, 236, 241, 255))
+        for q, cc in enumerate([(237, 106, 94), (245, 191, 79), (98, 197, 84)]):
+            d.ellipse([(18 + q * 20) * k, 16 * k, (30 + q * 20) * k, 28 * k], fill=cc)
+        d.rounded_rectangle([96 * k, 11 * k, (w - 10) * k, 33 * k], 11 * k, fill=(255, 255, 255, 255))
+        f.paste(a.resize((w * k, h * k), Image.LANCZOS), (10 * k, 44 * k))
+        _fw = f.resize((w + 20, h + 56), Image.LANCZOS)
+    Y = [250, 322, 512, 584, 656]
+    names = ["Seurat", "SingleCellExperiment", "AnnData", "MuData", "SpatialData"]
+    g = np.asarray(im, dtype=float).copy()
+    D = _fd
+    v = (t - D["t0"]) / np.where(D["out"], 0.95, 1.15)
+    m = (v > 0) & (v < 1)
+    v = v[m]
+    w3 = v * v * (3 - 2 * v)
+    if m.any():
+        xs = np.where(D["out"][m], LX + 90, 560)
+        xe = np.where(D["out"][m], 1240, LX - 60)
+        ys = np.where(D["out"][m], LY, np.array(Y)[D["lane"][m]] - 8)
+        ye = np.where(D["out"][m], LY + D["ey"][m], LY)
+        P_ = (
+            np.c_[xs + (xe - xs) * v, ys + (ye - ys) * w3]
+            + D["j"][m] * np.c_[8 * np.sin(np.pi * v), 13 * np.sin(np.pi * v) + 2]
+        )
+        splat(g, P_, D["c"][m], 3.6, 0.95)
+        im = Image.fromarray(g.clip(0, 255).astype("uint8"))
+    for y, l, tl, c_ in (
+        (178, "R", w1("r"), (126, 200, 227)),
+        (440, "Python", w1("python"), (255, 205, 110)),
+    ):
+        a_ = ez((t0 - tl + 0.1) / 0.25)
+        blend_text(
+            im,
+            (96, y),
+            l,
+            font(46, "Bold"),
+            tuple(int(p + (q_ - p) * a_) for p, q_ in zip(MUTED, c_)),
+            ez((t - 1.2) / 0.35),
+        )
+    for k, (y, nme) in enumerate(zip(Y, names)):
+        a_ = ez((t - 1.25 - 0.09 * k) / 0.35)
+        if a_ > 0:
+            x = 96 - int(40 * (1 - a_))
+            o = Image.new("RGBA", (440, 58), (0, 0, 0, 0))
+            ImageDraw.Draw(o).rounded_rectangle(
+                [0, 0, 439, 57],
+                29,
+                fill=(46, 63, 86, int(255 * a_)),
+                outline=(86, 108, 136, int(255 * a_)),
+                width=2,
+            )
+            im.paste(o, (x, y - 38), o)
+            blend_text(im, (x + 28, y + 2), nme, font(30, "Medium"), INK, a_)
+    # the three panels leave the page in gray, go one after another to their symbol in the logo and bring back the color; at "all-in-one" the brain lights up
+    lg = ez((t0 - 0.35) / 0.7)
+    L = [one - 1.45, one - 0.75, one - 0.05]
+    B0 = one + 0.12
+    hump = lambda x: max(0, math.sin(math.pi * min(1, max(0, x))))
+    w = [min(1, max(0, (t0 - x + 0.1) / 0.75)) for x in L] + [min(1, max(0, (t0 - B0) / 0.65))]
+    pulse = hump((t0 - B0 - 0.1) / 1.0)
+    glow = [max(0.9 * hump((t0 - x + 0.12) / 0.9), 0.75 * pulse) for x in L] + [0.6 * pulse]
+    h = LOGO_H * (0.9 + 0.1 * lg) * (1 - e) + 420 * e
+    h *= 1 + 0.035 * pulse
+    K = h / LGH
+    pos = lambda x, y: (LX + (x - LGW / 2) * K, LY + (y - LGH / 2) * K)
+    if lg > 0:
+        l = logo_lit(w, glow).resize((int(LGW * K), int(h)), Image.LANCZOS)
+        if lg < 1:
+            l.putalpha(l.getchannel("A").point(lambda v: int(v * lg)))
+        im.paste(l, (int(LX - l.width / 2), int(LY - l.height / 2)), l)
+    for k in range(3):  # name beside the symbol, in the color of its line
+        a_ = ez((t0 - L[k] - 0.05) / 0.35) * (1 - ez((t - 0.45) / 0.35))
+        if a_ <= 0:
+            continue
+        b_ = LG_SYM[k]
+        X0, Y0 = pos(b_[0] if k == 0 else b_[2], (b_[1] + b_[3]) / 2)
+        X1 = 576 if k == 0 else 1344
+        g_ = 1 if k else -1
+        col = tuple(int(p + (q_ - p) * a_) for p, q_ in zip(NAVY, KTXT[k]))
+        d = ImageDraw.Draw(im)
+        XE = X0 + 12 * g_
+        d.line([XE, Y0, XE + (X1 - XE) * ez((t0 - L[k]) / 0.4), Y0], fill=col, width=4)
+        blend_text(
+            im, (X1 + 14 * g_, Y0 + 15), NAMES[k], font(44, "SemiBold"), KTXT[k], a_, "rs" if k == 0 else "ls"
+        )
+    if t0 < L[2] + 0.1:
+        x0, y0, zf = paper_view(PAGE, PAGE["n"] / FPS)
+        m = ez((t0 - 0.2) / 0.95)
+        for j_ in (2, 1, 0):
+            x, y = WAIT[j_]
+            ax, ay = (180 + PX[j_] - 22 - x0 + 250) * zf, (54 + PY - 76 - y0 + 265) * zf
+            z = zf + (0.72 - zf) * m
+            X, Y_ = ax + (x - ax) * m, ay + (y - ay) * m
+            v = ez((t0 - L[j_] + 0.8) / 0.8)
+            b_ = LG_SYM[j_]
+            tx, ty = pos((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2)
+            z *= 1 - 0.62 * v
+            X += (tx - X) * v
+            Y_ += (ty - Y_) * v - 60 * math.sin(math.pi * v)
+            on = ez((t0 - L[j_] + 0.95) / 0.5)
+            al = 1 - ez((v - 0.8) / 0.2)
+            if al <= 0:
+                continue
+            q0, q1 = cards()[j_]
+            q = q0 if on <= 0 else q1 if on >= 1 else Image.blend(q0, q1, on)
+            q = q.resize((max(1, int(500 * z)), max(1, int(530 * z))), Image.LANCZOS)
+            if al < 1:
+                q.putalpha(q.getchannel("A").point(lambda z_: int(z_ * al)))
+            im.paste(q, (int(X - q.width / 2), int(Y_ - q.height / 2)), q)
+    for k in range(3):  # a ring spreads where the panel has arrived
+        v = (t0 - L[k] + 0.08) / 0.6
+        if 0 < v < 1:
+            b_ = LG_SYM[k]
+            tx, ty = pos((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2)
+            R = int(70 + 130 * (1 - (1 - v) ** 2))
+            o = Image.new("RGBA", (440, 440), (0, 0, 0, 0))
+            ImageDraw.Draw(o).ellipse(
+                [220 - R, 220 - R, 220 + R, 220 + R], outline=KTXT[k] + (int(230 * (1 - v)),), width=6
+            )
+            im.paste(o, (int(tx) - 220, int(ty) - 220), o)
+    q = ez((t - tA) / 0.7)
+    if q > 0:
+        f = _fw.copy()
+        f.putalpha(f.getchannel("A").point(lambda z_: int(z_ * q)))
+        im.paste(f, (int(1170 + 70 * (1 - q)), int(LY - f.height / 2)), f)
+    return band(im, s, i / FPS, s["n"])
