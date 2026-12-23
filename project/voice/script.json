@@ -1,0 +1,13 @@
+[
+ {"key": "hook", "text": "Single-cell studies now generate multimodal data, including gene expression, spatial location, and immune receptors. But in a publication, all of this becomes a static figure."},
+ {"key": "name", "text": "CerebroNexus is an all-in-one solution: it turns your multimodal analyses from R or Python into an interactive app."},
+ {"key": "build", "text": "Add your data in NexusBuilder. Align the tissue image. Then build your app. No coding required."},
+ {"key": "tour", "text": "Readers explore everything in one place: embeddings, gene expression, immune repertoires, and spatial data."},
+ {"key": "linked", "text": "All views are linked: select cells in the UMAP, and see where they are in the tissue."},
+ {"key": "genes", "text": "Compare several genes side by side, or overlay them in one view."},
+ {"key": "tcr", "text": "Immune repertoires are linked, too: select T cells, and see their clonal expansion."},
+ {"key": "allen", "text": "Browse multiple tissue sections. Zoom into all of them at once. Or enlarge a single one."},
+ {"key": "speed", "text": "And it is fast: with 1.46 million cells, gene expression appears in about a second.", "say": "And it is fast: with one point four six million cells, gene expression appears in about a second."},
+ {"key": "share", "text": "Publish your app and share the link. Readers only need a browser."},
+ {"key": "end", "text": "CerebroNexus. Build, explore, and publish your multimodal single-cell data."}
+]
