@@ -194,6 +194,55 @@ async def tour():
     r.save()
 
 
+async def ren():
+    x = await fresh(V)
+    pg = x.pg
+    await dataset(pg, "Ren et al. COVID-19 atlas (1.46M + TCR/BCR)", 12)
+    await pg.evaluate("()=>$('#hover_info_in_projections_checkbox').prop('checked',false).trigger('change')")
+    await pg.wait_for_timeout(1500)
+    await nav(pg, "Linked views", 20)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(3000)
+    for e in await pg.get_by_text("Expansion", exact=False).all():
+        if await e.is_visible() and "bands" in (await e.inner_text()):
+            await e.click()
+            break
+    await pg.wait_for_timeout(5000)
+    r = Rec(x, "ren")
+    r.cur = (400, 740)
+    await pg.mouse.move(*r.cur)
+    await pg.wait_for_timeout(500)
+    await r.frame(45)
+    P = [
+        (545, 350),
+        (585, 362),
+        (620, 392),
+        (645, 430),
+        (648, 470),
+        (612, 482),
+        (585, 455),
+        (556, 418),
+        (538, 385),
+        (545, 350),
+    ]
+    await r.move(*P[0], 22)
+    r.mark("lasso")
+    await r.press()
+    await r.path(P, 45)
+    await r.release()
+    await r.frame(2)
+    await pg.wait_for_timeout(3500)
+    r.mark("selected")
+    await r.frame(6)
+    await r.move(1010, 700, 30)
+    await r.frame(100)
+    r.save()
+    await shot(x, "ren_sel")
+    t = await pg.inner_text("body")
+    i = t.find("selected")
+    print(t[i - 30 : i + 140])
+
+
 async def genes():
     x = await fresh(V)
     pg = x.pg
