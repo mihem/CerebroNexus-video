@@ -960,3 +960,8 @@ def title(s, i):
         im, (932, 738), "in your browser, without coding", font(40, "Regular"), ORG, ez((t - 0.55) / 0.4)
     )
     return im
+
+
+DRAW = dict(
+    title=title, paper=paper, flow=flow, app=app, site=site, fly=fly, speed=speed, share=share, end=end
+)
