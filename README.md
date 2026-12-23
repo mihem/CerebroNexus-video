@@ -65,3 +65,16 @@ If it looks good, move it to `footage/`. `record/scenes.py` lists all scenes and
 - "A gene in about a second" was measured: 30 genes, 1,462,702 cells, Intel Core i7-7700, median 0.7 s and 0.5 s in two runs, slowest gene 1.3 s. Repeat it with `./make.sh record bench`.
 - Waiting times in NexusBuilder are shortened and marked "sped up".
 - The data credits in the pictures are required by the licenses of the data.
+
+## Licenses
+
+The code is under the [MIT license](LICENSE). It does not cover the rest:
+
+| Part | License |
+|---|---|
+| Logo (`assets/logo.png`, `CerebroNexus_v5.svg`) | © the CerebroNexus authors |
+| Xenium Prime 5K and Visium mouse brain (`assets/xenium_*`, `assets/demo_*.png`), 10x Genomics | CC BY 4.0 |
+| Allen Brain Cell Atlas, MERFISH, Yao et al. 2023 (only in the videos) | CC BY-NC 4.0 |
+| Instruments: [VCSL](https://github.com/sgossner/VCSL), [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | CC0 1.0 |
+| Voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache 2.0 |
+| Font: [Inter](https://rsms.me/inter) | SIL Open Font License, `assets/InterVariable_LICENSE.txt` |
