@@ -186,3 +186,109 @@ def shot(name, row, cam, vh=810, cur=True, W_=WW, H_=WH):
 def rows(name, a, b, u):
     L = C.load(name)[0]
     return L[int(min(len(L) - 1, max(0, a + (b - a) * min(1, max(0, u)))))]
+
+
+_cd = None
+
+
+def cards():
+    """three large cards: UMAP, tissue (Xenium section), clonal expansion (COVID-19 atlas)"""
+    global _cd
+    if _cd is None:
+        k = 2
+        w, h = 760, 600
+        c, col, _ = C.cells()
+        o = np.random.default_rng(1).permutation(len(c))
+        r = []
+        for j, f in (
+            (0, lambda: C.fit2(c[o, :2], (36 * k, 36 * k, (w - 36) * k, (h - 36) * k))),
+            (1, lambda: C.fit(c[o, 2:], (20 * k, 20 * k, (w - 20) * k, (h - 20) * k))),
+        ):
+            a = np.full((h * k, w * k, 3), 255.0)
+            C.splat(a, f(), col[o] * (0.97, 0.9)[j], (1.5, 2.1)[j])
+            r.append(Image.fromarray(a.clip(0, 255).astype("uint8")).resize((w, h), Image.LANCZOS))
+        L = C.load("ren")[0]
+        s = Image.open(f"{C.FOOT}/ren/{L[14][0]:05d}.jpg").convert("RGB")
+        K = s.width / 1440
+        e = Image.new("RGB", (w, h), WHITE)
+        e.paste(
+            s.crop((int(738 * K), int(262 * K), int(1346 * K), int(735 * K))).resize(
+                (w - 40, h - 30), Image.LANCZOS
+            ),
+            (22, 15),
+        )
+        r.append(e)
+        _cd = []
+        for q in r:
+            b = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            b.paste(q, (0, 0), rmask(w, h, 34))
+            _cd.append(b)
+    return _cd
+
+
+ROT = (-3, 2.5, -1.5)
+
+
+def got(j, t, im, tg):
+    names = ("single-cell data?", "spatial?", "TCR?")
+    line(im, 142, [("Got", WHITE, -0.3 if j == 0 else 0)], 120, t)
+    line(im, (290, 296, 300)[j], [(names[j], YEL, -0.3 if j == 0 else 0.04)], 156 if j else 124, t)
+    for q in range(j + 1):  # the cards pile up, the new one lands on top
+        p = pop(tg - T(0.5 * q) + (0.12 if q == 0 else 0), 9, 11)
+        z = 0.86 * (1.5 - 0.5 * p)
+        c = cards()[q].rotate(ROT[q], Image.BICUBIC, expand=True)
+        c = scaled(c, z)
+        if p < 0.6:
+            c.putalpha(c.getchannel("A").point(lambda v: int(v * min(1, max(0, p / 0.6)))))
+        im.paste(c, (int(540 - c.width / 2 + (-26, 24, 0)[q]), int(672 - c.height / 2 + (-8, 8, 0)[q])), c)
+    if j != 1:
+        pill(im, 994, ("Gene expression", "", "or BCR")[j], t + 0.3 if j == 0 else t - 0.25)
+    credit(im, "Xenium Prime 5K mouse brain, " + X10 if j < 2 else "COVID-19 atlas, Ren et al. 2021")
+    return im
+
+
+HX, HY, HH = 540, 655, 740
+
+
+def logo(t, im, tg):
+    B0 = T(2) - T(1.5)
+    K = HH / C.LGH
+    L = [B0 - 0.42, B0 - 0.24, B0 - 0.06]
+    hump = lambda x: max(0, math.sin(math.pi * min(1, max(0, x))))
+    pu = hump((t - B0) / 0.75)
+    w = [ez((t - x + 0.02) / 0.3) for x in L] + [ez((t - B0 + 0.05) / 0.3)]
+    gl = [max(0.9 * hump((t - x + 0.05) / 0.6), 0.8 * pu) for x in L] + [0.7 * pu]
+    z = (0.8 + 0.2 * min(1.1, pop(t + 0.05))) * (1 + 0.05 * pu)
+    if t >= B0:  # rays when the brain lights up
+        v = min(1, (t - B0) / 0.7)
+        for k in range(3):
+            R = int(330 + (260 + 90 * k) * (1 - (1 - v) ** 2))
+            a = int(200 * (1 - v))
+            o = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+            ImageDraw.Draw(o).line(
+                hexagon(HX, HY, R) + hexagon(HX, HY, R)[:2], fill=C.KTXT[k] + (a,), width=8, joint="curve"
+            )
+            im.paste(o, (0, 0), o)
+    l = C.logo_lit(w, gl).resize((int(C.LGW * K * z), int(HH * z)), Image.LANCZOS)
+    im.paste(l, (int(HX - l.width / 2), int(HY - l.height / 2)), l)
+    for q in range(3):
+        v = ez((t - L[q] + 0.42) / 0.42)
+        if v < 1:
+            b = C.LG_SYM[q]
+            tx, ty = HX + ((b[0] + b[2]) / 2 - C.LGW / 2) * K, HY + ((b[1] + b[3]) / 2 - C.LGH / 2) * K
+            s = (-300, 300, 0)[q] * ez(t / 0.2)
+            x0, y0 = 540 + (-26, 24, 0)[q] + s, 672 + (0, 0, 60)[q] * ez(t / 0.2)
+            z_ = (0.86 - 0.3 * ez(t / 0.2)) * (1 - 0.72 * v)
+            c = scaled(cards()[q].rotate(ROT[q] * (1 - v), Image.BICUBIC, expand=True), z_)
+            if v > 0.75:
+                c.putalpha(c.getchannel("A").point(lambda a: int(a * (1 - v) / 0.25)))
+            im.paste(
+                c,
+                (
+                    int(x0 + (tx - x0) * v - c.width / 2),
+                    int(y0 + (ty - y0) * v - 90 * math.sin(math.pi * v) - c.height / 2),
+                ),
+                c,
+            )
+    line(im, 190, [("Link", WHITE, 0), ("it", WHITE, Q), ("all.", YEL, 2 * Q)], 168, t)
+    return im
