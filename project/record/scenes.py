@@ -194,6 +194,36 @@ async def tour():
     r.save()
 
 
+async def allen():
+    x = await fresh(V)
+    pg = x.pg
+    await dataset(pg, "Allen whole mouse brain MERFISH (59 sections, 3.9M)", 12)
+    await nav(pg, "Spatial", 16)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(3000)
+    await sel(pg, "spatial_projection_grid_columns", "5", 8)
+    r = Rec(x, "allen")
+    r.cur = (1425, 640)
+    await pg.mouse.move(*r.cur)
+    await r.frame(45)
+    H = await pg.evaluate(
+        "()=>{const c=document.querySelector('.content-wrapper');return c.scrollHeight-c.clientHeight}"
+    )
+    print("scroll", H)
+    r.mark("scroll")
+    n = 230
+    for i in range(1, n + 1):
+        await pg.evaluate(
+            "(y)=>new Promise(k=>{document.querySelector('.content-wrapper').scrollTop=y;requestAnimationFrame(()=>requestAnimationFrame(k))})",
+            H * (0.5 - 0.5 * math.cos(math.pi * i / n)),
+        )
+        await pg.wait_for_timeout(60)
+        await r.frame()
+    r.mark("end")
+    await r.frame(30)
+    r.save()
+
+
 async def ren():
     x = await fresh(V)
     pg = x.pg
@@ -301,6 +331,105 @@ async def genes():
     await r.frame(70)
     r.save()
     await shot(x, "genes_end")
+
+
+async def allenz():
+    x = await fresh(V, 960)
+    pg = x.pg
+    await dataset(pg, "Allen whole mouse brain MERFISH (59 sections, 3.9M)", 12)
+    await notips(pg)
+    await nav(pg, "Spatial", 16)
+    await pg.mouse.click(239, 405)
+    await pg.wait_for_timeout(3000)
+    names = await pg.evaluate(
+        "()=>Object.keys(document.getElementById('spatial_projection_sections').selectize.options)"
+    )
+    i = names.index("Section 43")
+    await pg.evaluate(
+        "(g)=>document.getElementById('spatial_projection_sections').selectize.setValue(g)", names[i : i + 6]
+    )
+    await pg.wait_for_timeout(9000)
+    await sel(pg, "spatial_projection_grid_columns", "3", 5)
+    await pg.evaluate("()=>{const c=document.querySelector('.content-wrapper');c.scrollTop=60}")
+    await pg.wait_for_timeout(800)
+    r = Rec(x, "allenz")
+    r.cur = (1000, 300)
+    await pg.mouse.move(*r.cur)
+    await r.frame(20)
+    q = await rect(
+        pg, "document.getElementById('spatial_projection_grid_sync_zoom').closest('.shiny-input-container')"
+    )
+    print("sync", q)
+    await r.move(q[0] + q[2] / 2 - 18, q[1], 14)
+    await r.press()
+    await r.release()
+    await pg.evaluate(
+        "()=>{const e=document.getElementById('spatial_projection_grid_sync_zoom'); if(!e.checked)e.click()}"
+    )
+    await pg.wait_for_timeout(700)
+    r.mark("sync")
+    await r.frame(10)
+    panes = await pg.evaluate(
+        "()=>[...document.querySelectorAll('.cv-pane')].filter(p=>p.offsetParent).map(p=>[...p.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return [(b.getAttribute('aria-label')||b.title||b.innerText).trim(),Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]}))"
+    )
+    print(panes[1])
+    P = panes[1]
+    f = lambda s: next(b for b in P if s.lower() in b[0].lower())
+    z = f("zoom in")
+    await r.move(z[1], z[2], 16)
+    r.mark("zoom")
+    for _ in range(3):
+        await r.press()
+        await r.frame(2)
+        await r.release()
+        await pg.wait_for_timeout(500)
+        await r.frame(9)
+    p = f("pan")
+    await r.move(p[1], p[2], 8)
+    await r.press()
+    await r.release()
+    await pg.wait_for_timeout(400)
+    await r.frame(4)
+    cv = await pg.evaluate(
+        "()=>{const r=document.getElementById('cv-cv-b').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"
+    )
+    await r.move(cv[0] + 40, cv[1] + 60, 12)
+    r.mark("pan")
+    await r.press()
+    await r.path(
+        [
+            (cv[0] + 40, cv[1] + 60),
+            (cv[0] + 100, cv[1] - 10),
+            (cv[0] - 30, cv[1] - 60),
+            (cv[0] - 110, cv[1] - 10),
+        ],
+        46,
+    )
+    await r.release()
+    await pg.wait_for_timeout(500)
+    await r.frame(8)
+    h = f("reset")
+    await r.move(h[1], h[2], 12)
+    await r.press()
+    await r.release()
+    await pg.wait_for_timeout(700)
+    r.mark("reset")
+    await r.frame(10)
+    e = [b for b in panes[0] if "enlarge" in b[0].lower()][0]
+    await r.move(e[1], e[2], 16)
+    await r.press()
+    await r.frame(2)
+    await r.release()
+    r.mark("enlarge")
+    for _ in range(14):
+        await pg.wait_for_timeout(30)
+        await r.frame()
+    await pg.wait_for_timeout(2500)
+    r.mark("large")
+    await r.move(1290, 560, 16)
+    await r.frame(50)
+    r.save()
+    await shot(x, "allenz_end")
 
 
 async def main():
