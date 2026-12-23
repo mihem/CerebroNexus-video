@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for the desktop folder chooser during recording (see make.sh serve builder)
+echo "$BUILD_OUT"

@@ -51,6 +51,185 @@ async def notips(pg):
     await pg.wait_for_timeout(1200)
 
 
+ALIGN = "()=>{const b=document.querySelector('.spatial-alignment-sidebar'); [b,...b.querySelectorAll('*')].forEach(e=>{if(e.scrollHeight>e.clientHeight+20)e.scrollTop=%s}); const e=document.querySelector('.spatial-alignment-layout');window.scrollTo({top:document.scrollingElement.scrollTop+e.getBoundingClientRect().top-70,behavior:'instant'})}"
+
+
+async def builder2():
+    u = [l for l in open(ROOT + "/app/builder.log") if "token=" in l][-1].split()[-1]
+    x = await fresh(u, 1000)
+    pg = x.pg
+    r = Rec(x, "builder2")
+    await arm_file(pg, ROOT + "/inputs/mouse_brain_visium.rds")
+    r.cur = (1180, 760)
+    await pg.mouse.move(*r.cur)
+    await r.frame(8)
+    r.mark("drag")
+    x0, y0 = r.cur
+    x1, y1 = (640, 320)
+    for i in range(1, 31):
+        e = sm(i / 30)
+        r.cur = (x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - 40 * math.sin(math.pi * e))
+        if i >= 10:
+            await pg.evaluate(
+                DROPJS,
+                {
+                    "x": r.cur[0],
+                    "y": r.cur[1],
+                    "types": ["dragenter", "dragover"] if i == 10 else ["dragover"],
+                },
+            )
+        await r.frame()
+    await pg.evaluate(DROPJS, {"x": x1, "y": y1, "types": ["dragover"]})
+    await r.frame(5)
+    r.mark("drop")
+    await pg.evaluate(DROPJS, {"x": x1, "y": y1, "types": ["drop"]})
+    t = time.time()
+    r.cur = (700, 560)
+    await pg.mouse.move(*r.cur)
+    r.mark("load")
+    while time.time() - t < 60:
+        await r.frame()
+        if await pg.get_by_role("button", name="Finish Checking").first.is_visible():
+            break
+        await pg.wait_for_timeout(200)
+    print("load real s", round(time.time() - t, 1))
+    await pg.wait_for_timeout(2000)
+    r.mark("conf")
+    await r.frame(62)
+    s = pg.locator("summary, button, [role=button]").filter(has_text="Spatial alignment").first
+    await s.scroll_into_view_if_needed()
+    await s.click()
+    await pg.wait_for_timeout(4000)
+    await pg.evaluate(ALIGN % "0")
+    await pg.wait_for_timeout(1500)
+    F = await pg.evaluate(
+        "()=>Shiny.shinyapp.$inputValues['builder_spatial_viewports'].imageFitViewports['__section__']"
+    )
+    print("fit", F)
+    lab = await rect(pg, "document.querySelector('label.enhance-tissue-file-button')")
+    r.cur = (lab[0] + 60, lab[1] + 150)
+    await pg.mouse.move(*r.cur)
+    r.mark("points")
+    await r.frame(16)
+    await r.move(lab[0], lab[1], 12)
+    await r.click()
+    await pg.set_input_files("#enhance-tissue_image_file", ROOT + "/inputs/mouse_brain_HE.jpg")
+    await pg.wait_for_timeout(5000)
+    r.mark("image")
+    await pg.evaluate(ALIGN % "1e5")
+    await pg.wait_for_timeout(1200)
+    k = min((F["xmax"] - F["xmin"]) / 2000, (F["ymax"] - F["ymin"]) / 1998)
+    bw = 2000 * k
+    cx, cy = (F["xmin"] + F["xmax"]) / 2, (F["ymin"] + F["ymax"]) / 2
+    S1 = round(2000 / 0.17211704 / bw, 3)
+    DX = round(1000 / 0.17211704 - cx)
+    DY = round(999 / 0.17211704 - cy)
+    print("target scale", S1, "dx", DX, "dy", DY)
+    fl = await rect(
+        pg,
+        "document.getElementById('enhance-image_flip_y').closest('label')||document.getElementById('enhance-image_flip_y')",
+    )
+    r.cur = (fl[0] - 40, fl[1] - 60)
+    await r.frame(16)
+    await r.move(fl[0], fl[1], 10)
+    await r.press()
+    await r.frame(2)
+    await r.release()
+    await pg.wait_for_timeout(900)
+    r.mark("flipped")
+    await r.frame(12)
+    hd = await rect(
+        pg,
+        "document.getElementById('enhance-img_scale').closest('.shiny-input-container').querySelector('.irs-handle')",
+    )
+    await r.move(hd[0], hd[1], 12)
+    r.down = True
+    n = 26
+    for i in range(1, n + 1):
+        v = 1 + (S1 - 1) * sm(i / n)
+        await num(pg, "enhance-img_scale", round(v, 3))
+        await pg.wait_for_timeout(60)
+        h2 = await rect(
+            pg,
+            "document.getElementById('enhance-img_scale').closest('.shiny-input-container').querySelector('.irs-handle')",
+        )
+        r.cur = (h2[0], h2[1])
+        await r.frame()
+    r.down = False
+    await pg.wait_for_timeout(700)
+    await r.frame(6)
+    r.mark("scaled")
+    for id, V1, n in (("enhance-img_dx", DX, 14), ("enhance-img_dy", DY, 22)):
+        q = await rect(pg, f"document.getElementById('{id}')")
+        await r.move(q[0] + q[2] / 2 - 20, q[1] + (-6 if V1 > 0 else 7), 10)
+        r.down = True
+        for i in range(1, n + 1):
+            await num(pg, id, round(V1 * sm(i / n)))
+            await pg.wait_for_timeout(50)
+            await r.frame()
+        r.down = False
+        await pg.wait_for_timeout(600)
+    await pg.wait_for_timeout(1200)
+    r.mark("aligned")
+    await r.move(1300, 760, 14)
+    await r.frame(46)
+    await shot(x, "aligned")
+    print(
+        await pg.evaluate(
+            "()=>['img_scale','img_dx','img_dy'].map(i=>document.getElementById('enhance-'+i).value)"
+        )
+    )
+    b = pg.get_by_role("button", name="Finish Checking")
+    r.mark("finish")
+    await r.move(*(await center(pg, b)), 10)
+    await r.click()
+    await pg.wait_for_timeout(1500)
+    b = pg.get_by_role("button", name="Continue to Review")
+    await b.wait_for(timeout=30000)
+    await b.click()
+    b = pg.get_by_role("button", name="Continue to Build")
+    await b.wait_for(timeout=30000)
+    await pg.wait_for_timeout(1200)
+    r.mark("review")
+    r.cur = await center(pg, b)
+    r.cur = (r.cur[0] - 160, r.cur[1] - 40)
+    await r.frame(18)
+    await r.move(*(await center(pg, b)), 8)
+    await r.click()
+    b = pg.locator("#build")
+    await b.wait_for(timeout=20000)
+    await pg.wait_for_timeout(1200)
+    await b.scroll_into_view_if_needed()
+    await pg.wait_for_timeout(800)
+    c = await center(pg, b)
+    r.cur = (c[0] - 120, c[1] - 60)
+    r.mark("build")
+    await r.frame(10)
+    await r.move(*c, 10)
+    await r.click()
+    t = time.time()
+    r.mark("building")
+    vis = "()=>[...document.querySelectorAll('button,a')].some(e=>e.offsetParent&&e.innerText.trim()==='Open App')"
+    while time.time() - t < 120:
+        await r.frame()
+        if await pg.evaluate(vis):
+            break
+        await pg.wait_for_timeout(250)
+    print("build real s", round(time.time() - t, 1))
+    await pg.wait_for_timeout(1500)
+    o = pg.get_by_role("button", name="Open App").first
+    await o.scroll_into_view_if_needed()
+    await pg.wait_for_timeout(600)
+    r.mark("done")
+    await r.frame(10)
+    c = await center(pg, o)
+    print("open", c)
+    await r.move(*c, 14)
+    await r.frame(34)
+    r.save()
+    await shot(x, "done2")
+
+
 async def linked():
     x = await fresh(V)
     pg = x.pg
