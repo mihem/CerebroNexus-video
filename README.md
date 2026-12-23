@@ -46,3 +46,22 @@ Some folders in `project/` are too large for Git:
 | Music | `music/marimba.py` (long, short), `music/catchy.py` |
 
 The music follows the pictures. If a scene moves, change the bars in the music file, too; they are listed at its top.
+
+## Record the app again
+
+This needs Google Chrome, a graphics card, and the data as `.crb` files (about 40 GB, set `DATA=/path`; `make.sh` shows the names). Start each program in its own terminal:
+
+```
+./make.sh serve viewer             # the app
+./make.sh serve chrome             # a separate, invisible browser
+./make.sh record genes             # writes footage_new/genes
+./make.sh contact genes 12         # overview picture to check it
+```
+
+If it looks good, move it to `footage/`. `record/scenes.py` lists all scenes and what they need.
+
+## Please keep
+
+- "A gene in about a second" was measured: 30 genes, 1,462,702 cells, Intel Core i7-7700, median 0.7 s and 0.5 s in two runs, slowest gene 1.3 s. Repeat it with `./make.sh record bench`.
+- Waiting times in NexusBuilder are shortened and marked "sped up".
+- The data credits in the pictures are required by the licenses of the data.
